@@ -1,0 +1,26 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# 环境变量（含 API Key，勿提交；示例见 .env.example）
+.env
+
+# 运行时数据（数据库、上传文件、临时文件）
+data/
+
+# IDE / 编辑器
+.trae/
+.trae-html-share-packages/
+.screenshots/
+.idea/
+.vscode/
+.DS_Store
+*.log

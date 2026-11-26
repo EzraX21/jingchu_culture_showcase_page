@@ -1,0 +1,361 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowDownToLine, ArrowRight, AudioLines, BookOpen, Box, Boxes, ChevronRight,
+  CirclePause, Clapperboard, Download, Expand, FileJson, Globe2, GraduationCap,
+  Headphones, Languages, MapPin, Maximize2, Pause, Play, RotateCcw, ScanLine,
+  Search, Sparkles, WandSparkles, X, Zap,
+} from 'lucide-react'
+import Chat from './components/Chat'
+import Museum3D from './components/Museum3D'
+import Restore from './components/Restore'
+import Spirit from './components/Spirit'
+import {
+  artisanImage, artifacts, languageOptions, museumImage, translations,
+  type ArtifactId, type Language,
+} from './data'
+
+type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | null
+type Experience = 'ai' | 'restore' | 'vr' | 'master'
+
+const masterChapters = [
+  { number: '01', duration: '03:24', title: '一层漆，一天光阴', text: '天然大漆需要在阴湿的环境中慢慢干燥。每上一层漆，都要等待、打磨，再开始下一层。一件小小耳杯，往往要经历数十道工序。' },
+  { number: '02', duration: '04:12', title: '朱与黑，楚人的色彩密码', text: '朱红来自矿物色料，黑色来自大漆氧化与调色。两种颜色相互映衬，配上流动的云气纹，形成浪漫而神秘的楚式美学。' },
+  { number: '03', duration: '05:08', title: '让老手艺抵达年轻人', text: '传承人正在尝试把传统纹样转化为当代设计与数字互动，让年轻人先愿意靠近，再逐步理解每一道工序背后的时间与匠心。' },
+]
+
+const greetings = [
+  '把荆楚的山水与匠心，寄给世界。',
+  '一釉青绿，千年楚风；一眼相见，一心相知。',
+  '愿你听见编钟回响，也听见文化传承的声音。',
+]
+
+function ModalShell({ children, onClose, className = '' }: { children: ReactNode; onClose: () => void; className?: string }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className={`modal ${className}`} role="dialog" aria-modal="true">{children}</section>
+    </div>
+  )
+}
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>('zh')
+  const [artifactId, setArtifactId] = useState<ArtifactId>('porcelain')
+  const [modal, setModal] = useState<ModalKind>(null)
+  const [activeExperience, setActiveExperience] = useState<Experience>('vr')
+  const [autoRotate, setAutoRotate] = useState(true)
+  const [resetToken, setResetToken] = useState(0)
+  const [narrating, setNarrating] = useState(false)
+  const [toast, setToast] = useState('')
+  const [masterChapter, setMasterChapter] = useState(0)
+  const [greeting, setGreeting] = useState(greetings[0])
+  const [greetingIndex, setGreetingIndex] = useState(0)
+  const [postcardTheme, setPostcardTheme] = useState<'jade' | 'gold' | 'lacquer'>('jade')
+  const museumRef = useRef<HTMLElement>(null)
+  const t = translations[language]
+  const artifact = artifacts.find((item) => item.id === artifactId) ?? artifacts[0]
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(''), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setModal(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.body.style.overflow = modal ? 'hidden' : ''
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = ''
+    }
+  }, [modal])
+
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+
+  const speakText = (text: string, volume = 0.85, speechLanguage = language) => {
+    if (!('speechSynthesis' in window)) {
+      setToast(language === 'zh' ? '当前浏览器不支持语音讲解' : 'Speech narration is not supported in this browser.')
+      return
+    }
+    if (narrating) {
+      window.speechSynthesis.cancel()
+      setNarrating(false)
+      return
+    }
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    const option = languageOptions.find((item) => item.id === speechLanguage)
+    utterance.lang = option?.speech ?? 'zh-CN'
+    utterance.rate = 0.9
+    utterance.pitch = 1.02
+    utterance.volume = volume
+    utterance.onend = () => setNarrating(false)
+    utterance.onerror = () => setNarrating(false)
+    setNarrating(true)
+    window.speechSynthesis.speak(utterance)
+  }
+
+  const narrateArtifact = (volume?: number) => {
+    setActiveExperience('ai')
+    speakText(`${artifact.name[language]}。${artifact.description[language]}`, volume)
+  }
+
+  const selectArtifact = (id: ArtifactId) => {
+    window.speechSynthesis?.cancel()
+    setNarrating(false)
+    setArtifactId(id)
+    setResetToken((value) => value + 1)
+  }
+
+  const openExperience = (experience: Experience) => {
+    setActiveExperience(experience)
+    if (experience === 'ai') narrateArtifact()
+    if (experience === 'restore') setModal('restore')
+    if (experience === 'master') setModal('masters')
+    if (experience === 'vr') {
+      setAutoRotate(true)
+      museumRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setToast(language === 'zh' ? '已进入 3D 博物馆，拖动文物即可旋转查看' : '3D Museum ready. Drag the object to rotate.')
+    }
+  }
+
+  const enterFullscreen = async () => {
+    try {
+      await museumRef.current?.requestFullscreen()
+    } catch {
+      setToast(language === 'zh' ? '当前浏览器暂不支持全屏模式' : 'Fullscreen is unavailable in this browser.')
+    }
+  }
+
+  const downloadResearch = () => {
+    const record = {
+      archiveId: `JC-${artifact.index}-2026`,
+      status: 'Digital craft interpretation / 数字工艺演绎',
+      name: artifact.name,
+      era: artifact.era,
+      material: artifact.material,
+      dimensions: artifact.size,
+      archive: artifact.collection,
+      description: artifact.description,
+      culturalMeaning: artifact.meaning,
+      exportedAt: new Date().toISOString(),
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], { type: 'application/json;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `JC-${artifact.index}-research-record.json`
+    link.click()
+    URL.revokeObjectURL(url)
+    setToast(language === 'zh' ? '研究资料卡已导出' : 'Research record exported.')
+  }
+
+  const downloadPostcard = () => {
+    const palette = postcardTheme === 'jade'
+      ? { background: '#082d2a', accent: '#7de4c8', secondary: '#d9be7c' }
+      : postcardTheme === 'gold'
+        ? { background: '#28261b', accent: '#efce86', secondary: '#80c7af' }
+        : { background: '#321713', accent: '#e99a78', secondary: '#e4c583' }
+    const escaped = greeting.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char] ?? char)
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${palette.background}"/><stop offset="1" stop-color="#061817"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><rect x="36" y="36" width="1128" height="728" rx="8" fill="none" stroke="${palette.accent}" stroke-opacity=".5"/><path d="M70 650 Q250 450 430 650 T790 650 T1150 650 M60 690 Q250 490 440 690 T820 690 T1160 690" fill="none" stroke="${palette.accent}" stroke-opacity=".16" stroke-width="2"/><circle cx="970" cy="185" r="92" fill="none" stroke="${palette.secondary}" stroke-opacity=".45"/><circle cx="970" cy="185" r="72" fill="none" stroke="${palette.secondary}" stroke-opacity=".25"/><text x="90" y="140" fill="${palette.secondary}" font-family="serif" font-size="26" letter-spacing="8">JINGCHU HERITAGE</text><text x="85" y="275" fill="${palette.accent}" font-family="serif" font-weight="600" font-size="76">荆楚非遗</text><text x="90" y="400" fill="#f2eee2" font-family="serif" font-size="34">${escaped}</text><text x="90" y="465" fill="${palette.accent}" opacity=".7" font-family="sans-serif" font-size="20">以科技为舟 · 以文化为舵</text><text x="90" y="705" fill="${palette.secondary}" font-family="sans-serif" font-size="18">AI CULTURAL JOURNEY · 2026</text></svg>`
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `jingchu-postcard-${Date.now()}.svg`
+    link.click()
+    URL.revokeObjectURL(url)
+    setToast(language === 'zh' ? '专属非遗明信片已保存' : 'Your heritage postcard has been saved.')
+  }
+
+  const features = [
+    { id: 'ai' as Experience, title: t.featureAI, subtitle: t.featureAISub, icon: AudioLines, className: 'feature-ai' },
+    { id: 'restore' as Experience, title: t.featureRestore, subtitle: t.featureRestoreSub, icon: ScanLine, className: 'feature-restore' },
+    { id: 'vr' as Experience, title: t.featureVR, subtitle: t.featureVRSub, icon: Boxes, className: 'feature-vr' },
+    { id: 'master' as Experience, title: t.featureMaster, subtitle: t.featureMasterSub, icon: Clapperboard, className: 'feature-master' },
+  ]
+
+  return (
+    <div className="app-shell">
+      <div className="ambient ambient-one" /><div className="ambient ambient-two" />
+      <div className="cloud-pattern cloud-left" /><div className="cloud-pattern cloud-right" />
+      <header className="site-header">
+        <a className="brand" href="#top" aria-label="荆楚非遗首页">
+          <span className="brand-seal">楚<i /></span>
+          <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
+        </a>
+        <nav className="main-nav" aria-label="主导航">
+          <button className={!modal || !['archive', 'research'].includes(modal) ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
+          <button className={modal === 'archive' ? 'active' : ''} onClick={() => setModal('archive')}>{t.navArchive}</button>
+          <button className={modal === 'research' ? 'active' : ''} onClick={() => setModal('research')}>{t.navResearch}</button>
+        </nav>
+        <div className="header-actions">
+          <span className="connection"><i />{t.online}</span>
+          <button className="icon-button search-button" onClick={() => setModal('archive')} aria-label={t.navArchive}><Search size={18} /></button>
+          <div className="mini-language"><Globe2 size={15} /><span>{languageOptions.find((item) => item.id === language)?.short}</span></div>
+        </div>
+      </header>
+
+      <main id="top">
+        <section className="hero-heading">
+          <div>
+            <p className="eyebrow"><span />{t.heroEyebrow}</p>
+            <h1>{t.heroTitle}<em>{language === 'zh' ? 'AI 文化旅游平台' : 'AI Cultural Tourism Platform'}</em></h1>
+            <p className="hero-tagline">{t.heroTagline}{language === 'zh' && <><span>——</span><i>以科技为舟，以文化为舵</i></>}</p>
+          </div>
+          <div className="hero-metrics">
+            <div><strong>03</strong><span>数字展品<br />DIGITAL OBJECTS</span></div>
+            <i />
+            <div><strong>05</strong><span>讲解语言<br />LANGUAGES</span></div>
+            <div className="location"><MapPin size={14} /><span>中国 · 荆楚<br />30.59° N / 114.30° E</span></div>
+          </div>
+        </section>
+
+        <section className="experience-dashboard">
+          <Chat language={language} />
+
+          <section className="experience-panel tech-panel">
+            <div className="panel-heading"><span className="diamond-icon" /><div><h2>{t.choose}</h2><p>{t.chooseHint}</p></div><Zap size={15} /></div>
+            <div className="feature-grid">
+              {features.map((feature, index) => {
+                const Icon = feature.icon
+                return (
+                  <button className={`feature-card ${feature.className} ${activeExperience === feature.id ? 'selected' : ''}`} key={feature.id} onClick={() => openExperience(feature.id)}>
+                    <span className="feature-index">0{index + 1}</span>
+                    <span className="feature-icon"><Icon size={27} strokeWidth={1.4} /></span>
+                    <span className="feature-copy"><strong>{feature.title}</strong><small>{feature.subtitle}</small></span>
+                    <span className="feature-arrow"><ArrowRight size={13} /></span>
+                    <span className="feature-visual" aria-hidden="true">{feature.id === 'ai' ? <><i /><i /><i /><i /><i /></> : feature.id === 'restore' ? <ScanLine size={57} /> : feature.id === 'vr' ? <Box size={59} /> : <Play size={48} />}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="exhibit-switcher">
+              <span>{language === 'zh' ? '切换数字展品' : 'EXHIBITS'}</span>
+              <div>{artifacts.map((item) => <button key={item.id} className={artifactId === item.id ? 'active' : ''} onClick={() => selectArtifact(item.id)} title={item.name[language]}><i style={{ background: item.accent }} />{item.index}</button>)}</div>
+            </div>
+            <div className="experience-foot"><Sparkles size={13} /><span>{language === 'zh' ? '从“看见”到“读懂”，让文化真正抵达' : 'From seeing to understanding'}</span></div>
+          </section>
+
+          <section className="museum-panel tech-panel" ref={museumRef}>
+            <div className="museum-topbar">
+              <span><ChevronRight size={14} />{t.currentView}</span>
+              <div><i />LIVE 3D<span>·</span><button onClick={enterFullscreen} aria-label={t.fullscreen}><Expand size={15} /></button></div>
+            </div>
+            <div className="museum-stage" style={{ backgroundImage: `linear-gradient(180deg, rgba(3,24,22,.08), rgba(3,24,22,.25) 55%, rgba(3,24,22,.94)), url(${museumImage})` }}>
+              <Museum3D artifactId={artifactId} autoRotate={autoRotate} resetToken={resetToken} />
+              <div className="museum-vignette" />
+              <div className="artifact-serial"><span>OBJECT / {artifact.index}</span><i /></div>
+              <button className="hotspot hotspot-one" onClick={() => setModal('research')} aria-label={t.viewResearch}><span>+</span><em>{t.cultureMeaning}</em></button>
+              <button className="hotspot hotspot-two" onClick={() => narrateArtifact()} aria-label={t.listen}><span>+</span><em>{t.listen}</em></button>
+              <div className="viewer-tools">
+                <button className={autoRotate ? 'active' : ''} onClick={() => setAutoRotate(!autoRotate)} aria-label={autoRotate ? '暂停自动旋转' : '开启自动旋转'}>{autoRotate ? <Pause size={15} /> : <Play size={15} />}</button>
+                <button onClick={() => setResetToken((value) => value + 1)} aria-label={t.reset}><RotateCcw size={15} /></button>
+                <button onClick={enterFullscreen} aria-label={t.fullscreen}><Maximize2 size={15} /></button>
+              </div>
+              <div className="stage-caption">
+                <span className="digital-badge"><Box size={12} />{t.digitalTwin}</span>
+                <h2>{artifact.name[language]}</h2>
+                <p>{artifact.subtitle[language]}</p>
+              </div>
+              <span className="drag-hint"><RotateCcw size={12} />{t.dragHint}</span>
+            </div>
+            <div className="artifact-narrative">
+              <div className="narrative-heading"><span><BookOpen size={14} />{t.cultureMeaning}</span><i>CULTURAL CONTEXT</i></div>
+              <p>{artifact.description[language]}</p>
+              <div className="narrative-footer">
+                <button className={`listen-button ${narrating ? 'playing' : ''}`} onClick={() => narrateArtifact()}>{narrating ? <CirclePause size={16} /> : <Headphones size={16} />}<span>{narrating ? t.stop : t.listen}</span><i /><i /><i /></button>
+                <button className="text-button" onClick={() => setModal('research')}>{t.viewResearch}<ArrowRight size={14} /></button>
+              </div>
+            </div>
+            <div className="museum-bottom-bar">
+              <div className="language-switcher"><Languages size={15} />{languageOptions.map((option) => <button key={option.id} className={language === option.id ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setLanguage(option.id) }}>{option.label}</button>)}</div>
+              <div className="creation-actions"><button onClick={() => setModal('postcard')}><WandSparkles size={15} />{t.postcard}</button><button onClick={() => setModal('masters')}><Clapperboard size={15} />{t.masters}</button></div>
+            </div>
+          </section>
+        </section>
+
+        <section className="audience-strip" aria-label="三类受众体验">
+          <button onClick={() => setModal('postcard')}><span className="audience-icon"><Sparkles size={20} /></span><span><small>FOR YOUTH</small><strong>{t.youth}</strong><p>{language === 'zh' ? '趣味互动、AI 创作，让文化成为愿意分享的体验' : 'Interactive stories and creative postcards make heritage shareable.'}</p></span><ArrowRight size={18} /></button>
+          <button onClick={() => setModal('research')}><span className="audience-icon"><GraduationCap size={20} /></span><span><small>FOR RESEARCHERS</small><strong>{t.scholar}</strong><p>{language === 'zh' ? '结构化档案、工艺解读与可下载研究资料' : 'Structured records, craft context and downloadable research data.'}</p></span><ArrowRight size={18} /></button>
+          <button onClick={() => { const index = languageOptions.findIndex((item) => item.id === language); setLanguage(languageOptions[(index + 1) % languageOptions.length].id) }}><span className="audience-icon"><Globe2 size={20} /></span><span><small>FOR GLOBAL LEARNERS</small><strong>{t.global}</strong><p>{language === 'zh' ? '五种语言与文化语境解读，跨越语言理解壁垒' : 'Five languages and cultural context remove barriers to understanding.'}</p></span><ArrowRight size={18} /></button>
+        </section>
+      </main>
+
+      <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><span>DIGITAL CRAFT STUDY · 2026</span></footer>
+      <Spirit language={language} narrating={narrating} onNarrate={narrateArtifact} />
+      {toast && <div className="toast"><Sparkles size={15} />{toast}</div>}
+
+      {modal === 'restore' && <Restore language={language} onClose={() => setModal(null)} />}
+
+      {modal === 'archive' && (
+        <ModalShell onClose={() => setModal(null)} className="archive-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <div className="modal-eyebrow"><Boxes size={15} />DIGITAL HERITAGE ARCHIVE</div>
+          <h2>{language === 'zh' ? '每一件器物，都是一部文化史' : 'Every object tells a cultural history'}</h2>
+          <p className="modal-lead">{language === 'zh' ? '选择数字展品，旋转观察形制，深入阅读工艺与文化释义。' : 'Choose an object to explore its form, craft and cultural context.'}</p>
+          <div className="archive-grid">{artifacts.map((item) => (
+            <button className={`archive-card ${artifactId === item.id ? 'selected' : ''}`} key={item.id} onClick={() => { selectArtifact(item.id); setModal(null); museumRef.current?.scrollIntoView({ behavior: 'smooth' }) }}>
+              <div className="archive-object" style={{ '--object-accent': item.accent } as React.CSSProperties}><Box size={68} strokeWidth={0.8} /><span>{item.index}</span><i /></div>
+              <span className="archive-era">{item.era}</span><h3>{item.name[language]}</h3><p>{item.subtitle[language]}</p><span className="archive-link">{language === 'zh' ? '进入数字展厅' : 'Enter gallery'}<ArrowRight size={15} /></span>
+            </button>
+          ))}</div>
+        </ModalShell>
+      )}
+
+      {modal === 'research' && (
+        <ModalShell onClose={() => setModal(null)} className="research-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <div className="modal-eyebrow"><GraduationCap size={15} />RESEARCH ARCHIVE · OPEN DATA</div>
+          <h2>{t.artifactInfo}</h2>
+          <p className="modal-lead">{language === 'zh' ? '为研究者整理可追溯的结构化信息，数字演绎与实物馆藏明确区分。' : 'Structured records for deeper study, clearly marked as digital interpretations.'}</p>
+          <div className="research-tabs">{artifacts.map((item) => <button key={item.id} className={artifactId === item.id ? 'active' : ''} onClick={() => selectArtifact(item.id)}><span>{item.index}</span>{item.name[language]}</button>)}</div>
+          <div className="research-content">
+            <div className="research-record">
+              <div className="record-id"><span>ARCHIVE ID</span><strong>JC-{artifact.index}-2026</strong><i>数字研究样本</i></div>
+              <dl><div><dt>{language === 'zh' ? '名称' : 'Object'}</dt><dd>{artifact.name[language]}</dd></div><div><dt>{language === 'zh' ? '文化类型' : 'Context'}</dt><dd>{artifact.era}</dd></div><div><dt>{t.craft}</dt><dd>{artifact.material}</dd></div><div><dt>{language === 'zh' ? '参考尺寸' : 'Dimensions'}</dt><dd>{artifact.size}</dd></div><div><dt>{t.collection}</dt><dd>{artifact.collection}</dd></div></dl>
+            </div>
+            <div className="research-interpretation"><span>{t.cultureMeaning}</span><h3>{artifact.subtitle[language]}</h3><p>{artifact.description[language]}</p><blockquote>{artifact.meaning[language]}</blockquote><div className="research-note"><FileJson size={17} /><span>{language === 'zh' ? '导出包含五语名称、文化解读、工艺与尺寸等字段，可用于进一步整理。' : 'Export multilingual names, context, craft and dimensions as structured data.'}</span></div></div>
+          </div>
+          <div className="modal-footer"><span><i />{language === 'zh' ? '开放研究资料 · 数字演绎已标注' : 'Open study data · Interpretations labeled'}</span><button className="button primary" onClick={downloadResearch}><ArrowDownToLine size={17} />{language === 'zh' ? '导出研究资料卡' : 'Export research record'}</button></div>
+        </ModalShell>
+      )}
+
+      {modal === 'masters' && (
+        <ModalShell onClose={() => setModal(null)} className="masters-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <div className="modal-eyebrow"><Clapperboard size={15} />MASTERS · CRAFT DOCUMENTARY</div>
+          <h2>{language === 'zh' ? '手艺有温度，传承有回声' : 'Craft has a human touch'}</h2>
+          <div className="masters-layout">
+            <div className="master-film">
+              <img src={artisanImage} alt="楚式漆器传承人工作场景 AI 复原图" />
+              <div className="film-overlay"><span>AI 复原场景 · 数字展播</span><button onClick={() => speakText(`${masterChapters[masterChapter].title}。${masterChapters[masterChapter].text}`, 0.85, 'zh')} aria-label={narrating ? '暂停展播讲解' : '播放展播讲解'}>{narrating ? <Pause size={26} /> : <Play size={26} fill="currentColor" />}</button><strong>{masterChapters[masterChapter].title}</strong><small>{masterChapters[masterChapter].duration} · 中文讲解</small></div>
+            </div>
+            <div className="master-chapters"><span className="setting-kicker">CHAPTER SELECT</span><h3>楚式漆艺 · 时间的层叠</h3>{masterChapters.map((chapter, index) => <button key={chapter.number} className={masterChapter === index ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setMasterChapter(index) }}><span>{chapter.number}</span><div><strong>{chapter.title}</strong><small>{chapter.duration}</small></div><Play size={14} /></button>)}<p>{masterChapters[masterChapter].text}</p></div>
+          </div>
+          <div className="master-caption"><Sparkles size={15} />{language === 'zh' ? '从工序进入文化，从匠人的一天理解传承的一生。' : 'Understand heritage through the people who keep it alive.'}</div>
+        </ModalShell>
+      )}
+
+      {modal === 'postcard' && (
+        <ModalShell onClose={() => setModal(null)} className="postcard-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <div className="modal-eyebrow"><WandSparkles size={15} />AI POSTCARD STUDIO</div>
+          <h2>{language === 'zh' ? '把荆楚文化，寄给更远的地方' : 'Send Jingchu culture further'}</h2>
+          <p className="modal-lead">{language === 'zh' ? '选择东方色彩，生成一句文化祝福，制作你的专属非遗明信片。' : 'Choose a palette and create your own heritage postcard.'}</p>
+          <div className="postcard-layout">
+            <div className={`postcard-preview theme-${postcardTheme}`}>
+              <div className="postcard-border" /><span className="postcard-en">JINGCHU HERITAGE</span><div className="postcard-moon"><i /></div><div className="postcard-clouds" /><h3>荆楚非遗</h3><p>{greeting}</p><span className="postcard-slogan">以科技为舟 · 以文化为舵</span><small>AI CULTURAL JOURNEY · 2026</small><b>楚</b>
+            </div>
+            <div className="postcard-controls">
+              <label>{language === 'zh' ? '01 选择东方色彩' : '01 Choose a palette'}</label><div className="theme-options"><button className={postcardTheme === 'jade' ? 'active' : ''} onClick={() => setPostcardTheme('jade')}><i className="jade" />青瓷绿</button><button className={postcardTheme === 'gold' ? 'active' : ''} onClick={() => setPostcardTheme('gold')}><i className="gold" />编钟金</button><button className={postcardTheme === 'lacquer' ? 'active' : ''} onClick={() => setPostcardTheme('lacquer')}><i className="lacquer" />楚漆朱</button></div>
+              <label htmlFor="greeting">{language === 'zh' ? '02 写下你的祝福' : '02 Your message'}</label><textarea id="greeting" maxLength={46} value={greeting} onChange={(event) => setGreeting(event.target.value)} /><span className="character-count">{greeting.length} / 46</span>
+              <button className="inspiration-button" onClick={() => { const next = (greetingIndex + 1) % greetings.length; setGreetingIndex(next); setGreeting(greetings[next]) }}><Sparkles size={15} />{language === 'zh' ? '给我一句 AI 文案灵感' : 'Inspire me'}</button>
+            </div>
+          </div>
+          <div className="modal-footer"><span>{language === 'zh' ? 'SVG 高清格式 · 可保存与分享' : 'High-resolution SVG · Ready to share'}</span><button className="button primary" onClick={downloadPostcard}><Download size={17} />{language === 'zh' ? '保存我的明信片' : 'Save postcard'}</button></div>
+        </ModalShell>
+      )}
+    </div>
+  )
+}
