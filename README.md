@@ -83,6 +83,23 @@ npm run build      # tsc 类型检查 + vite build → dist/
 
 无 Node 环境时可用 `python backend/serve_web.py` 直接托管 `dist/`（端口 5173，/api 代理到 :8000）。
 
+## 测试
+
+后端带两组测试，均为隔离运行、跑完不残留数据：
+
+- **接口契约测试**（`backend/test_contract.py`）：钉死 `src/api.ts` 声明的每个端点响应结构，
+  保证后端改动不会删字段、改名或改类型而破坏前端调用。
+- **视频处理测试**（`backend/test_video_pipeline.py`）：覆盖字幕解析、分块、分章等纯函数，
+  并用内置 ffmpeg 生成带字幕的 MP4 跑通 `process_video` 全链路（probe → 抽字幕 → 分块 →
+  分章 → 入库），校验视频资料的章节接口契约。
+
+```bash
+pip install -r backend/requirements-dev.txt
+.venv/bin/python -m pytest backend/ -v          # 全部
+.venv/bin/python -m pytest backend/test_contract.py -v   # 仅契约
+.venv/bin/python -m pytest backend/test_video_pipeline.py -v  # 仅视频
+```
+
 ## 配置
 
 复制 `.env.example` 为 `.env` 并按需填写：

@@ -784,14 +784,18 @@ def enrich_material(material_id: int) -> dict[str, Any]:
     _get_material_or_404(material_id)
     db.update_material_progress(material_id, status="pending", error=None)
     agent.enqueue_enrichment(material_id)
-    return {"queued": True, "id": material_id}
+    # 契约：前端 api.ts 的 enrich() 声明响应为 { id, status }；
+    # queued 作为额外字段保留，向后兼容。
+    return {"id": material_id, "status": "pending", "queued": True}
 
 
 @app.delete("/api/materials/{material_id}", tags=["资料"], summary="删除资料及其章节")
 def remove_material(material_id: int) -> dict[str, Any]:
     if not db.delete_material(material_id):
         raise ApiError(404, "NOT_FOUND", "资料不存在")
-    return {"deleted": True, "id": material_id}
+    # 契约：前端 api.ts 的 removeMaterial() 声明响应为 { ok }；
+    # deleted / id 作为额外字段保留，向后兼容。
+    return {"ok": True, "deleted": True, "id": material_id}
 
 
 @app.post("/api/ask", response_model=AskResponse, tags=["问答"], summary="基于已入库资料回答问题")
