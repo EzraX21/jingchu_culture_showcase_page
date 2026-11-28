@@ -109,16 +109,19 @@ pip install -r backend/requirements-dev.txt
 | `PORT` | 后端端口，默认 `8000` |
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | OpenAI 兼容接口（DeepSeek / 通义 / Kimi / Ollama 等）。未配置时资料富化与问答自动回退本地算法 |
 | `ASR_BASE_URL` / `ASR_API_KEY` / `ASR_MODEL` | 语音转写（如硅基流动 SenseVoice、Groq whisper）。未配置时视频走内置字幕轨抽取 |
+| `UE_STREAM_URL` / `UE_STREAM_NAME` / `UE_APP_PATH` / `UE_API_KEY` | 虚幻引擎渲染接入。UE 通过 Pixel Streaming 以服务形式运行，后端探测存活并向前端提供接入信息，前端据此把 3D 展示切换为虚幻引擎渲染。未配置或不可达时回退原有渲染 |
 | `UPLOAD_MAX_MB` / `VIDEO_MAX_MB` | 上传大小上限 |
 
 ## 主要 API
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/health` | 健康检查（数据库 / LLM / ASR / 队列 / 统计） |
+| GET | `/api/health` | 健康检查（数据库 / LLM / ASR / UE / 队列 / 统计） |
 | GET | `/api/stats` | 资料统计 |
 | POST | `/api/materials` | 上传资料（multipart `files`） |
 | POST | `/api/materials/url` | 网页 URL 入库 |
+| GET | `/api/unreal/stream` | 获取虚幻引擎渲染接入信息（前端据此切换 3D 渲染） |
+| GET | `/api/unreal/status` | 虚幻引擎渲染接入状态与服务探测 |
 | GET | `/api/materials` | 资料列表（q / type / limit / offset） |
 | GET | `/api/materials/{id}` | 资料详情（`?chunks=1` 带分块） |
 | POST | `/api/materials/{id}/enrich` | 手动触发富化 |

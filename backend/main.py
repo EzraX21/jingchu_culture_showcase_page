@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, config, db, llm, parsers, retrieval, video
+from . import agent, config, db, llm, parsers, retrieval, unreal, video
 
 
 class ApiError(Exception):
@@ -154,6 +154,7 @@ class HealthResponse(BaseModel):
     database: str
     llm: LlmStatus
     asr: LlmStatus
+    ue: UeStatus
     queue: int = Field(description="智能体抽取队列")
     videoQueue: int = Field(description="视频处理队列")
     stats: Stats
@@ -231,6 +232,25 @@ class UrlImportResponse(BaseModel):
     characters: int
     chunks: int
     status: str
+
+
+class UeStatus(BaseModel):
+    configured: bool = Field(description="是否已配置虚幻引擎渲染接入")
+    baseUrl: str | None = Field(default=None, description="UE 流服务地址")
+    streamName: str | None = Field(default=None, description="UE 流名称")
+    reachable: bool | None = Field(
+        default=None, description="UE 流服务是否可达（health 不做探测，故为 null）"
+    )
+
+
+class StreamInfoResponse(BaseModel):
+    engine: str
+    configured: bool
+    reachable: bool
+    renderMode: Literal["unreal", "fallback"]
+    signalingUrl: str | None = None
+    streamName: str | None = None
+    appPath: str | None = None
 
 
 class Chapter(BaseModel):
@@ -621,6 +641,7 @@ def health() -> dict[str, Any]:
         "database": "sqlite",
         "llm": llm.llm_status(),
         "asr": llm.asr_status(),
+        "ue": unreal.ue_status(),
         "queue": agent.queue_size(),
         "videoQueue": video.video_queue_size(),
         "stats": db.get_stats(),
@@ -702,6 +723,28 @@ async def import_url(payload: UrlImportRequest) -> dict[str, Any]:
         "chunks": len(chunks),
         "status": "pending",
     }
+
+
+@app.get(
+    "/api/unreal/stream",
+    response_model=StreamInfoResponse,
+    tags=["虚幻引擎"],
+    summary="获取虚幻引擎渲染接入信息（前端据此切换 3D 渲染）",
+)
+def unreal_stream() -> dict[str, Any]:
+    return unreal.stream_info()
+
+
+@app.get(
+    "/api/unreal/status",
+    response_model=UeStatus,
+    tags=["虚幻引擎"],
+    summary="虚幻引擎渲染接入状态与服务探测",
+)
+def unreal_status() -> dict[str, Any]:
+    status = unreal.ue_status()
+    status["reachable"] = unreal.probe_ue()
+    return status
 
 
 @app.get(

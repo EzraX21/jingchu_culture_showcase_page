@@ -63,6 +63,19 @@ ASR = {
 LLM_CONFIGURED = bool(LLM["base_url"] and LLM["api_key"])
 ASR_CONFIGURED = bool(ASR["base_url"] and ASR["api_key"])
 
+# 虚幻引擎（Unreal Engine）渲染接入
+# UE 通过 Pixel Streaming 以服务形式运行，将 3D 场景渲染为流推送到浏览器。
+# 后端读取流服务配置、探测存活、向前端提供接入信息，使前端可切换为虚幻引擎渲染。
+UE = {
+    "stream_url": (os.getenv("UE_STREAM_URL") or "").rstrip("/"),
+    "stream_name": os.getenv("UE_STREAM_NAME") or "heritage-museum",
+    "app_path": os.getenv("UE_APP_PATH") or "",
+    "api_key": os.getenv("UE_API_KEY") or "",
+    "timeout": _num(os.getenv("UE_TIMEOUT_MS"), 30000) / 1000,
+}
+
+UE_CONFIGURED = bool(UE["stream_url"])
+
 ALLOWED_EXTENSIONS = {
     ".docx",
     ".doc",
