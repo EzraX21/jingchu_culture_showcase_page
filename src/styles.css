@@ -125,6 +125,13 @@ main { position: relative; z-index: 2; max-width: 1800px; margin: 0 auto; paddin
 .chat-input button { flex: 0 0 auto; width: 29px; height: 29px; display: grid; place-items: center; color: #08241f; background: var(--jade); border-radius: 3px; }
 .guide-hint { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 9px 0 0; color: #4f7467; font-size: 8px; }
 
+/* 聊天引用与后端提示 */
+.chat-message-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.chat-message.user .chat-message-body { align-items: flex-end; }
+.chat-citations { display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-citations span { padding: 2px 6px; color: #8fc7b4; border: 1px solid rgba(112, 182, 157, .22); border-radius: 2px; background: rgba(52, 108, 89, .12); font-size: 8px; }
+.chat-notice { color: #d9c48f; font-size: 8px; line-height: 1.5; }
+
 .experience-panel { min-width: 0; height: 650px; padding: 19px 16px 13px; display: flex; flex-direction: column; }
 .feature-grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 0 12px; }
 .feature-card { position: relative; min-width: 0; min-height: 190px; padding: 15px 11px 13px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; text-align: left; border: 1px solid rgba(116, 190, 163, .2); border-radius: 5px; background: radial-gradient(circle at 80% 25%, rgba(79, 160, 131, .16), transparent 48%), linear-gradient(145deg, rgba(22, 67, 55, .48), rgba(5, 31, 28, .85)); transition: transform .25s, border-color .25s, box-shadow .25s; }

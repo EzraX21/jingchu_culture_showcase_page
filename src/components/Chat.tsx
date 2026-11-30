@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bot, Sparkles, User } from 'lucide-react'
+import { api, type Citation } from '../api'
 import { answerKnowledge, fallbackAnswer, translations, type Language } from '../data'
 
 interface Message {
   id: number
   role: 'assistant' | 'user'
   text: string
+  citations?: Citation[]
+  notice?: string
+}
+
+function formatClock(value: number | null) {
+  if (value === null) return ''
+  const total = Math.max(0, Math.round(value))
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
 export default function Chat({ language }: { language: Language }) {
@@ -14,7 +23,6 @@ export default function Chat({ language }: { language: Language }) {
   const [thinking, setThinking] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const listRef = useRef<HTMLDivElement>(null)
-  const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
     setMessages([{ id: Date.now(), role: 'assistant', text: t.guideIntro }])
@@ -24,30 +32,45 @@ export default function Chat({ language }: { language: Language }) {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, thinking])
 
-  useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current)
-  }, [])
+  const answerLocally = (question: string) => {
+    const normalized = question.toLowerCase()
+    let bestScore = 0
+    let bestAnswer = fallbackAnswer
+    answerKnowledge.forEach((item) => {
+      const score = item.keywords.reduce((total, keyword) => total + (normalized.includes(keyword.toLowerCase()) ? 1 : 0), 0)
+      if (score > bestScore) {
+        bestScore = score
+        bestAnswer = item.answers
+      }
+    })
+    return bestAnswer[language]
+  }
 
-  const ask = (question: string) => {
+  const ask = async (question: string) => {
     const clean = question.trim()
     if (!clean || thinking) return
     setMessages((current) => [...current, { id: Date.now(), role: 'user', text: clean }])
     setInput('')
     setThinking(true)
-    const normalized = clean.toLowerCase()
-    let bestScore = 0
-    let bestAnswers = fallbackAnswer
-    answerKnowledge.forEach((item) => {
-      const score = item.keywords.reduce((total, keyword) => total + (normalized.includes(keyword.toLowerCase()) ? 1 : 0), 0)
-      if (score > bestScore) {
-        bestScore = score
-        bestAnswers = item.answers
-      }
-    })
-    timerRef.current = window.setTimeout(() => {
-      setMessages((current) => [...current, { id: Date.now() + 1, role: 'assistant', text: bestAnswers[language] }])
+    try {
+      const result = await api.ask(clean, { language })
+      setMessages((current) => [...current, {
+        id: Date.now() + 1,
+        role: 'assistant',
+        text: result.answer,
+        citations: result.citations,
+        notice: result.notice,
+      }])
+    } catch {
+      setMessages((current) => [...current, {
+        id: Date.now() + 1,
+        role: 'assistant',
+        text: answerLocally(clean),
+        notice: language === 'zh' ? '后端暂时不可用，已回退本地文化知识库。' : 'Backend unavailable; answered from the local knowledge base.',
+      }])
+    } finally {
       setThinking(false)
-    }, 520)
+    }
   }
 
   return (
@@ -65,17 +88,29 @@ export default function Chat({ language }: { language: Language }) {
         {messages.slice(-4).map((message) => (
           <div className={`chat-message ${message.role}`} key={message.id}>
             <span className="message-avatar">{message.role === 'assistant' ? <Bot size={13} /> : <User size={13} />}</span>
-            <p>{message.text}</p>
+            <div className="chat-message-body">
+              <p>{message.text}</p>
+              {message.citations && message.citations.length > 0 && (
+                <div className="chat-citations">
+                  {message.citations.map((citation) => (
+                    <span key={`${citation.materialId}-${citation.chunkIndex}-${citation.index}`}>
+                      [{citation.index}] {citation.title}{citation.startSec !== null ? ` · ${formatClock(citation.startSec)}` : ''}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {message.notice && <small className="chat-notice">{message.notice}</small>}
+            </div>
           </div>
         ))}
         {thinking && <div className="thinking"><i /><i /><i /><span>{language === 'zh' ? '正在读取文化档案' : 'Reading cultural archive…'}</span></div>}
       </div>
       <div className="quick-questions">
         {[t.quick1, t.quick2, t.quick3].map((question) => (
-          <button key={question} onClick={() => ask(question)}>{question}<span>↗</span></button>
+          <button key={question} onClick={() => void ask(question)}>{question}<span>↗</span></button>
         ))}
       </div>
-      <form className="chat-input" onSubmit={(event) => { event.preventDefault(); ask(input) }}>
+      <form className="chat-input" onSubmit={(event) => { event.preventDefault(); void ask(input) }}>
         <input value={input} onChange={(event) => setInput(event.target.value)} placeholder={t.inputHint} aria-label={t.inputHint} />
         <button type="submit" aria-label={t.ask} disabled={!input.trim() || thinking}><ArrowUp size={17} /></button>
       </form>
