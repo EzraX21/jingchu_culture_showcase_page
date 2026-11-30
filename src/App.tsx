@@ -6,15 +6,17 @@ import {
   Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
+import Library from './components/Library'
 import Museum3D from './components/Museum3D'
 import Restore from './components/Restore'
 import Spirit from './components/Spirit'
+import { api } from './api'
 import {
   artisanImage, artifacts, languageOptions, museumImage, translations,
   type ArtifactId, type Language,
 } from './data'
 
-type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | null
+type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
 
 const masterChapters = [
@@ -46,6 +48,7 @@ export default function App() {
   const [resetToken, setResetToken] = useState(0)
   const [narrating, setNarrating] = useState(false)
   const [toast, setToast] = useState('')
+  const [backendOnline, setBackendOnline] = useState(false)
   const [masterChapter, setMasterChapter] = useState(0)
   const [greeting, setGreeting] = useState(greetings[0])
   const [greetingIndex, setGreetingIndex] = useState(0)
@@ -73,6 +76,21 @@ export default function App() {
   }, [modal])
 
   useEffect(() => () => window.speechSynthesis?.cancel(), [])
+
+  useEffect(() => {
+    let cancelled = false
+    const check = () => {
+      api.health()
+        .then((result) => { if (!cancelled) setBackendOnline(result.ok) })
+        .catch(() => { if (!cancelled) setBackendOnline(false) })
+    }
+    check()
+    const timer = window.setInterval(check, 30000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
 
   const speakText = (text: string, volume = 0.85, speechLanguage = language) => {
     if (!('speechSynthesis' in window)) {
@@ -185,12 +203,13 @@ export default function App() {
           <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
         </a>
         <nav className="main-nav" aria-label="主导航">
-          <button className={!modal || !['archive', 'research'].includes(modal) ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
+          <button className={!modal || !['archive', 'research', 'library'].includes(modal) ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
+          <button className={modal === 'library' ? 'active' : ''} onClick={() => setModal('library')}>{language === 'zh' ? '知识库' : 'KNOWLEDGE'}</button>
           <button className={modal === 'archive' ? 'active' : ''} onClick={() => setModal('archive')}>{t.navArchive}</button>
           <button className={modal === 'research' ? 'active' : ''} onClick={() => setModal('research')}>{t.navResearch}</button>
         </nav>
         <div className="header-actions">
-          <span className="connection"><i />{t.online}</span>
+          <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
           <button className="icon-button search-button" onClick={() => setModal('archive')} aria-label={t.navArchive}><Search size={18} /></button>
           <div className="mini-language"><Globe2 size={15} /><span>{languageOptions.find((item) => item.id === language)?.short}</span></div>
         </div>
@@ -285,6 +304,12 @@ export default function App() {
       <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><span>DIGITAL CRAFT STUDY · 2026</span></footer>
       <Spirit language={language} narrating={narrating} onNarrate={narrateArtifact} />
       {toast && <div className="toast"><Sparkles size={15} />{toast}</div>}
+
+      {modal === 'library' && (
+        <ModalShell onClose={() => setModal(null)} className="library-modal">
+          <Library language={language} onClose={() => setModal(null)} onToast={setToast} />
+        </ModalShell>
+      )}
 
       {modal === 'restore' && <Restore language={language} onClose={() => setModal(null)} />}
 

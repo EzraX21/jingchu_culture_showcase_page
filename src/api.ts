@@ -1,5 +1,32 @@
 const BASE = '/api'
 
+export interface UeStatus {
+  configured: boolean
+  baseUrl: string | null
+  streamName: string | null
+  reachable: boolean | null
+}
+
+export interface StreamInfo {
+  engine: string
+  configured: boolean
+  reachable: boolean
+  renderMode: 'unreal' | 'fallback'
+  signalingUrl: string | null
+  streamName: string | null
+  appPath: string | null
+}
+
+export interface Stats {
+  materials: number
+  characters: number
+  chunks: number
+  chapters?: number
+  pending: number
+  questions: number
+  byType: { type: string; count: number }[]
+}
+
 export interface MaterialSummary {
   id: number
   title: string
@@ -19,8 +46,20 @@ export interface MaterialSummary {
   created_at: string
 }
 
+export interface MaterialChunk {
+  id: number
+  idx: number
+  text: string
+  char_count: number
+  start_sec: number | null
+}
+
 export interface MaterialDetail extends MaterialSummary {
-  chunks?: { id: number; idx: number; text: string; char_count: number; start_sec: number | null }[]
+  stored_path?: string | null
+  sha256?: string | null
+  lang?: string | null
+  updated_at?: string | null
+  chunks?: MaterialChunk[]
   chapters?: MediaChapter[]
 }
 
@@ -49,7 +88,7 @@ export interface Citation {
 export interface AskResult {
   question: string
   answer: string
-  mode: 'llm' | 'local'
+  mode: 'agent' | 'local'
   notice?: string
   citations: Citation[]
   matchedChunks: number
@@ -58,20 +97,44 @@ export interface AskResult {
 
 export interface HealthResult {
   ok: boolean
+  service: string
   database: string
   llm: { configured: boolean; baseUrl: string | null; model: string | null }
   asr: { configured: boolean; baseUrl: string | null; model: string | null }
+  ue: UeStatus
   queue: number
   videoQueue?: number
-  stats: {
-    materials: number
-    characters: number
-    chunks: number
-    chapters?: number
-    pending: number
-    questions: number
-    byType: { type: string; count: number }[]
-  }
+  stats: Stats
+  time: string
+}
+
+export interface UploadItem {
+  id?: number | null
+  file?: string | null
+  title?: string | null
+  type?: string | null
+  characters?: number | null
+  chunks?: number | null
+  status?: string | null
+  queued?: boolean | null
+  skipped?: boolean | null
+  reason?: string | null
+  error?: string | null
+}
+
+export interface UploadResult {
+  items: UploadItem[]
+  failed: number
+  extractMode: 'agent' | 'local'
+  asrConfigured?: boolean
+}
+
+export interface AskHistoryItem {
+  id: number
+  question: string
+  answer: string
+  mode: string
+  created_at: string
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -93,6 +156,12 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   health: () => request<HealthResult>('/health'),
 
+  stats: () => request<Stats>('/stats'),
+
+  unrealStream: () => request<StreamInfo>('/unreal/stream'),
+
+  unrealStatus: () => request<UeStatus>('/unreal/status'),
+
   listMaterials: (params: { q?: string; type?: string; limit?: number; offset?: number } = {}) => {
     const query = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
@@ -101,8 +170,13 @@ export const api = {
     return request<{ total: number; items: MaterialSummary[]; limit: number; offset: number }>(`/materials?${query}`)
   },
 
-  getMaterial: (id: number, withChunks = false) =>
-    request<MaterialDetail>(`/materials/${id}${withChunks ? '?chunks=1' : ''}`),
+  getMaterial: (id: number, options: { chunks?: boolean; chapters?: boolean } = {}) => {
+    const query = new URLSearchParams()
+    if (options.chunks) query.set('chunks', '1')
+    if (options.chapters) query.set('chapters', '1')
+    const suffix = query.toString() ? `?${query}` : ''
+    return request<MaterialDetail>(`/materials/${id}${suffix}`)
+  },
 
   chapters: (id: number) =>
     request<{ materialId: number; title: string; durationSec: number | null; total: number; items: MediaChapter[] }>(
@@ -120,7 +194,7 @@ export const api = {
   uploadFiles: (files: File[]) => {
     const form = new FormData()
     files.forEach((file) => form.append('files', file))
-    return request<{ items: unknown[]; failed: number; extractMode: string }>('/materials', { method: 'POST', body: form })
+    return request<UploadResult>('/materials', { method: 'POST', body: form })
   },
 
   importUrl: (url: string) => request<{ id: number; title: string; chunks: number }>('/materials/url', json({ url })),
@@ -132,5 +206,5 @@ export const api = {
   ask: (question: string, options: { language?: string; materialIds?: number[]; topK?: number } = {}) =>
     request<AskResult>('/ask', json({ question, ...options })),
 
-  history: (limit = 20) => request<{ items: { id: number; question: string; answer: string; mode: string; created_at: string }[] }>(`/ask/history?limit=${limit}`),
+  history: (limit = 20) => request<{ total: number; items: AskHistoryItem[] }>(`/ask/history?limit=${limit}`),
 }
