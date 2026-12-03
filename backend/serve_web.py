@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 API_HOST = "127.0.0.1"
-API_PORT = 8000
+API_PORT = int(os.getenv("API_PORT") or 8000)
 FRONT_PORT = int(os.getenv("FRONT_PORT") or 5173)
 HOP_HEADERS = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"}
 
