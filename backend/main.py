@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, config, db, llm, parsers, retrieval, unreal, video
+from . import agent, config, db, heritage, llm, parsers, retrieval, unreal, video
 
 
 class ApiError(Exception):
@@ -48,8 +48,13 @@ async def lifespan(_: FastAPI):
     yield
 
 
+heritage.ensure_seed()
+
+
 TAGS_METADATA = [
     {"name": "系统", "description": "健康检查与统计信息"},
+    {"name": "名录", "description": "荆楚国家级非遗名录、详情与官方来源"},
+    {"name": "地图", "description": "博物馆 / 传习所 / 景区文化坐标"},
     {"name": "资料", "description": "Word / Excel / PDF / 网页 / MP4 资料的上传、查询与删除"},
     {"name": "章节", "description": "视频自动切分出的章节与知识点"},
     {"name": "问答", "description": "基于已入库资料的检索增强问答"},
@@ -143,6 +148,8 @@ class Stats(BaseModel):
     characters: int = Field(description="总字数")
     chunks: int = Field(description="检索块数")
     chapters: int = Field(default=0, description="章节数")
+    heritage: int = Field(default=0, description="非遗名录项目数")
+    sites: int = Field(default=0, description="文化地图坐标数")
     pending: int = Field(description="处理中的任务数")
     questions: int = Field(description="累计提问数")
     byType: list[dict[str, Any]] = Field(default_factory=list, description="按资料类型统计")
@@ -291,11 +298,16 @@ class AskRequest(BaseModel):
 
 class Citation(BaseModel):
     index: int
-    materialId: int
-    chunkIndex: int
+    materialId: int = 0
+    chunkIndex: int = 0
     title: str
     startSec: float | None = None
     snippet: str
+    sourceType: Literal["material", "heritage", "site"] = "material"
+    heritageId: str | None = None
+    siteId: str | None = None
+    sourceUrl: str | None = None
+    region: str | None = None
 
 
 class AskResponse(BaseModel):
@@ -304,8 +316,95 @@ class AskResponse(BaseModel):
     mode: Literal["agent", "local"]
     citations: list[Citation]
     matchedChunks: int
+    confidence: float = 0.0
     elapsedMs: int
     notice: str | None = None
+
+
+class HeritageSummary(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    slug: str
+    name: str
+    nameEn: str = ""
+    category: str
+    level: str
+    batch: str
+    code: str
+    region: str
+    city: str
+    protectionUnit: str = ""
+    summary: str
+    tags: list[str] = Field(default_factory=list)
+    accent: str = "#78dfc2"
+    sourceName: str = ""
+    sourceUrl: str = ""
+    verifiedAt: str = ""
+    lat: float | None = None
+    lng: float | None = None
+    geoPrecision: str = "city"
+    inheritors: list[str] = Field(default_factory=list)
+
+
+class HeritageDetail(HeritageSummary):
+    story: str = ""
+
+
+class HeritageFacet(BaseModel):
+    name: str
+    count: int
+
+
+class HeritageFacets(BaseModel):
+    categories: list[HeritageFacet] = Field(default_factory=list)
+    regions: list[HeritageFacet] = Field(default_factory=list)
+    batches: list[HeritageFacet] = Field(default_factory=list)
+    cities: list[HeritageFacet] = Field(default_factory=list)
+
+
+class HeritageStats(BaseModel):
+    total: int
+    categories: int
+    regions: int
+    cities: int
+
+
+class HeritageListResponse(BaseModel):
+    total: int
+    items: list[HeritageSummary]
+    limit: int
+    offset: int
+    facets: HeritageFacets
+    stats: HeritageStats
+
+
+class SiteRelated(BaseModel):
+    slug: str
+    name: str
+
+
+class SiteSummary(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    slug: str
+    name: str
+    type: str
+    city: str
+    address: str = ""
+    lat: float | None = None
+    lng: float | None = None
+    geoPrecision: str = "approx"
+    description: str = ""
+    tags: list[str] = Field(default_factory=list)
+    sourceName: str = ""
+    verifiedAt: str = ""
+    relatedHeritage: list[SiteRelated] = Field(default_factory=list)
+
+
+class SiteListResponse(BaseModel):
+    total: int
+    items: list[SiteSummary]
+    cities: list[HeritageFacet]
 
 
 # ---------------------------------------------------------------- 辅助函数
@@ -654,6 +753,58 @@ def stats() -> dict[str, Any]:
     return db.get_stats()
 
 
+@app.get(
+    "/api/heritage",
+    response_model=HeritageListResponse,
+    tags=["名录"],
+    summary="荆楚非遗名录（按关键词、类别、地区、批次筛选）",
+)
+def list_heritage(
+    q: str = Query(default="", description="名称 / 简介 / 地区 / 保护单位关键词"),
+    category: str = Query(default="", description="十大门类，如 传统美术"),
+    region: str = Query(default="", description="申报地区，如 武汉市江汉区"),
+    batch: str = Query(default="", description="批次，如 2008 · 第二批"),
+    level: str = Query(default="", description="级别，如 国家级"),
+    limit: int = Query(default=24, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    return heritage.list_items(
+        q=q.strip(),
+        category=category.strip(),
+        region=region.strip(),
+        batch=batch.strip(),
+        level=level.strip(),
+        limit=limit,
+        offset=offset,
+    )
+
+
+@app.get(
+    "/api/heritage/{slug}",
+    response_model=HeritageDetail,
+    tags=["名录"],
+    summary="非遗项目详情（含官方来源与核验日期）",
+)
+def heritage_detail(slug: str) -> dict[str, Any]:
+    item = heritage.get_item(slug)
+    if not item:
+        raise ApiError(404, "NOT_FOUND", "非遗项目不存在")
+    return item
+
+
+@app.get(
+    "/api/sites",
+    response_model=SiteListResponse,
+    tags=["地图"],
+    summary="荆楚文化坐标（博物馆 / 传习所 / 景区）",
+)
+def list_sites(
+    city: str = Query(default="", description="城市，如 荆州市"),
+    type: str = Query(default="", description="类型，如 博物馆"),
+) -> dict[str, Any]:
+    return heritage.list_sites(city=city.strip(), type=type.strip())
+
+
 @app.post(
     "/api/materials",
     response_model=UploadResponse,
@@ -845,9 +996,24 @@ def remove_material(material_id: int) -> dict[str, Any]:
 def ask(payload: AskRequest) -> dict[str, Any]:
     started = time.perf_counter()
     material_ids = [int(item) for item in payload.materialIds if int(item) > 0]
-    pool = db.get_retrieval_pool(material_ids or None)
-    matches = retrieval.retrieve(payload.question, pool, top_k=payload.topK)
-    result = agent.answer_question(payload.question, matches, payload.language)
+    question = payload.question
+    if retrieval.is_off_topic(question):
+        matches = []
+        score = 0.0
+    else:
+        pool = db.get_retrieval_pool(material_ids or None)
+        if not material_ids:
+            pool += heritage.retrieval_documents()
+            if any(term in question for term in ("在哪", "地址", "博物馆", "传习", "景区", "地图", "路线", "导航", "坐标")):
+                pool += heritage.site_documents()
+            if any(term in question for term in ("有哪些", "哪些", "名录", "代表性", "总览", "多少项", "概况")):
+                pool.append(heritage.overview_document())
+        matches = retrieval.retrieve(question, pool, top_k=payload.topK)
+        score = retrieval.confidence(question, matches)
+        if score < 0.18:
+            matches = []
+            score = 0.0
+    result = agent.answer_question(question, matches, payload.language)
     citations = retrieval.to_citations(matches)
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     db.log_ask(
@@ -863,6 +1029,7 @@ def ask(payload: AskRequest) -> dict[str, Any]:
         "mode": result["mode"],
         "citations": citations,
         "matchedChunks": len(matches),
+        "confidence": score,
         "elapsedMs": elapsed_ms,
         "notice": result.get("notice"),
     }

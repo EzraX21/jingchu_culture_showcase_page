@@ -9,6 +9,7 @@ interface Message {
   text: string
   citations?: Citation[]
   notice?: string
+  confidence?: number
 }
 
 function formatClock(value: number | null) {
@@ -59,7 +60,10 @@ export default function Chat({ language }: { language: Language }) {
         role: 'assistant',
         text: result.answer,
         citations: result.citations,
-        notice: result.notice,
+        notice: result.notice || (result.confidence !== undefined && result.confidence < 0.25
+          ? (language === 'zh' ? '检索置信度较低，请点开来源核对原文。' : 'Low retrieval confidence; check the cited source.')
+          : undefined),
+        confidence: result.confidence,
       }])
     } catch {
       setMessages((current) => [...current, {
@@ -93,10 +97,29 @@ export default function Chat({ language }: { language: Language }) {
               {message.citations && message.citations.length > 0 && (
                 <div className="chat-citations">
                   {message.citations.map((citation) => (
-                    <span key={`${citation.materialId}-${citation.chunkIndex}-${citation.index}`}>
-                      [{citation.index}] {citation.title}{citation.startSec !== null ? ` · ${formatClock(citation.startSec)}` : ''}
-                    </span>
+                    citation.sourceUrl ? (
+                      <a
+                        key={`${citation.materialId}-${citation.chunkIndex}-${citation.index}`}
+                        href={citation.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={citation.snippet}
+                      >
+                        [{citation.index}] {citation.title}{citation.startSec !== null ? ` · ${formatClock(citation.startSec)}` : ''}
+                      </a>
+                    ) : (
+                      <span key={`${citation.materialId}-${citation.chunkIndex}-${citation.index}`}>
+                        [{citation.index}] {citation.title}{citation.startSec !== null ? ` · ${formatClock(citation.startSec)}` : ''}
+                      </span>
+                    )
                   ))}
+                  {message.confidence !== undefined && (
+                    <small className="chat-evidence">
+                      {language === 'zh' ? '依据' : 'Based on'} {message.citations.length} {language === 'zh' ? '条来源' : 'sources'}
+                      <i>·</i>
+                      {language === 'zh' ? '置信度' : 'confidence'} {Math.round(message.confidence * 100)}%
+                    </small>
+                  )}
                 </div>
               )}
               {message.notice && <small className="chat-notice">{message.notice}</small>}

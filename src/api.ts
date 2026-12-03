@@ -22,6 +22,8 @@ export interface Stats {
   characters: number
   chunks: number
   chapters?: number
+  heritage?: number
+  sites?: number
   pending: number
   questions: number
   byType: { type: string; count: number }[]
@@ -83,6 +85,11 @@ export interface Citation {
   title: string
   startSec: number | null
   snippet: string
+  sourceType?: 'material' | 'heritage' | 'site'
+  heritageId?: string | null
+  siteId?: string | null
+  sourceUrl?: string | null
+  region?: string | null
 }
 
 export interface AskResult {
@@ -92,6 +99,7 @@ export interface AskResult {
   notice?: string
   citations: Citation[]
   matchedChunks: number
+  confidence?: number
   elapsedMs: number
 }
 
@@ -135,6 +143,84 @@ export interface AskHistoryItem {
   answer: string
   mode: string
   created_at: string
+}
+
+export interface HeritageSummary {
+  slug: string
+  name: string
+  nameEn: string
+  category: string
+  level: string
+  batch: string
+  code: string
+  region: string
+  city: string
+  protectionUnit: string
+  summary: string
+  tags: string[]
+  accent: string
+  sourceName: string
+  sourceUrl: string
+  verifiedAt: string
+  lat: number | null
+  lng: number | null
+  geoPrecision: string
+  inheritors: string[]
+}
+
+export interface HeritageDetail extends HeritageSummary {
+  story: string
+}
+
+export interface HeritageFacet {
+  name: string
+  count: number
+}
+
+export interface HeritageListResult {
+  total: number
+  items: HeritageSummary[]
+  limit: number
+  offset: number
+  facets: {
+    categories: HeritageFacet[]
+    regions: HeritageFacet[]
+    batches: HeritageFacet[]
+    cities: HeritageFacet[]
+  }
+  stats: { total: number; categories: number; regions: number; cities: number }
+}
+
+export interface SiteSummary {
+  slug: string
+  name: string
+  type: string
+  city: string
+  address: string
+  lat: number | null
+  lng: number | null
+  geoPrecision: string
+  description: string
+  tags: string[]
+  sourceName: string
+  verifiedAt: string
+  relatedHeritage: { slug: string; name: string }[]
+}
+
+export interface SiteListResult {
+  total: number
+  items: SiteSummary[]
+  cities: HeritageFacet[]
+}
+
+export interface FavoriteEntry {
+  kind: 'heritage' | 'site'
+  id: string
+  name: string
+  meta: string
+  sourceUrl?: string
+  lat?: number | null
+  lng?: number | null
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -205,6 +291,24 @@ export const api = {
 
   ask: (question: string, options: { language?: string; materialIds?: number[]; topK?: number } = {}) =>
     request<AskResult>('/ask', json({ question, ...options })),
+
+  heritage: (params: { q?: string; category?: string; region?: string; batch?: string; limit?: number; offset?: number } = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') query.set(key, String(value))
+    })
+    return request<HeritageListResult>(`/heritage?${query}`)
+  },
+
+  heritageDetail: (slug: string) => request<HeritageDetail>(`/heritage/${encodeURIComponent(slug)}`),
+
+  sites: (params: { city?: string; type?: string } = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') query.set(key, String(value))
+    })
+    return request<SiteListResult>(`/sites?${query}`)
+  },
 
   history: (limit = 20) => request<{ total: number; items: AskHistoryItem[] }>(`/ask/history?limit=${limit}`),
 }

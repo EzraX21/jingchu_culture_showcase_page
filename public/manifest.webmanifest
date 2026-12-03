@@ -1,0 +1,20 @@
+{
+  "name": "荆楚非遗 · AI 文化旅游平台",
+  "short_name": "荆楚非遗",
+  "description": "荆楚非遗名录、文化坐标与 AI 讲解；支持离线查阅名录与地图。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#041716",
+  "theme_color": "#071f1b",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "非遗图鉴", "url": "/#heritage" },
+    { "name": "文化地图", "url": "/#culture-map" }
+  ]
+}

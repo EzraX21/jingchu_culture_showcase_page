@@ -1,0 +1,211 @@
+{
+ "version": "2026-12-03.1",
+ "note": "坐标为城市/景区级近似定位，导航前请以高德地图搜索结果为准。",
+ "items": [
+  {
+   "slug": "hubei-museum",
+   "name": "湖北省博物馆",
+   "type": "博物馆",
+   "city": "武汉市",
+   "address": "武昌区东湖路160号",
+   "lat": 30.5623,
+   "lng": 114.3637,
+   "geoPrecision": "approx",
+   "description": "曾侯乙编钟、越王勾践剑等荆楚重器集中展示；馆内常设楚文化展与编钟演奏。",
+   "tags": [
+    "编钟",
+    "楚文化",
+    "青铜器"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "wuhan-hanxiu-museum",
+   "name": "武汉汉绣博物馆",
+   "type": "传习所",
+   "city": "武汉市",
+   "address": "汉阳区江欣苑路",
+   "lat": 30.55,
+   "lng": 114.25,
+   "geoPrecision": "approx",
+   "description": "汉绣专题展示与传习空间，可近距离看到铺、压、织、锁、扣、盘、套等针法。",
+   "tags": [
+    "汉绣",
+    "传统美术"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "jingzhou-museum",
+   "name": "荆州博物馆",
+   "type": "博物馆",
+   "city": "荆州市",
+   "address": "荆州区荆中路166号",
+   "lat": 30.3372,
+   "lng": 112.206,
+   "geoPrecision": "approx",
+   "description": "楚式漆器、丝织品与楚墓出土文物的重要收藏地，适合对照漆器髹饰技艺。",
+   "tags": [
+    "楚式漆器",
+    "楚文化"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "suizhou-museum",
+   "name": "随州博物馆",
+   "type": "博物馆",
+   "city": "随州市",
+   "address": "曾都区擂鼓墩大道",
+   "lat": 31.716,
+   "lng": 113.373,
+   "geoPrecision": "approx",
+   "description": "曾侯乙墓与青铜编钟相关展陈，是理解“一钟双音”与青铜编钟制作技艺的入口。",
+   "tags": [
+    "编钟",
+    "青铜器"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "quyuan-hometown",
+   "name": "屈原故里文化旅游区",
+   "type": "景区",
+   "city": "宜昌市",
+   "address": "秭归县屈原镇",
+   "lat": 30.826,
+   "lng": 110.978,
+   "geoPrecision": "approx",
+   "description": "屈原祠、端午习俗展示与龙舟文化体验，连接屈原传说与秭归端午习俗。",
+   "tags": [
+    "端午节",
+    "屈原传说"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "wudang-mountain",
+   "name": "武当山",
+   "type": "景区",
+   "city": "十堰市",
+   "address": "丹江口市武当山旅游经济特区",
+   "lat": 32.4,
+   "lng": 111.0,
+   "geoPrecision": "approx",
+   "description": "道教宫观建筑群与武当武术、宫观道乐的文化空间；可结合非遗展演安排行程。",
+   "tags": [
+    "武当武术",
+    "宫观道乐"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "enshi-tusi-city",
+   "name": "恩施土司城",
+   "type": "景区",
+   "city": "恩施土家族苗族自治州",
+   "address": "恩施市土司路",
+   "lat": 30.3,
+   "lng": 109.47,
+   "geoPrecision": "approx",
+   "description": "土家族建筑与民俗展示集中地，适合连接摆手舞、土家织锦等非遗项目。",
+   "tags": [
+    "摆手舞",
+    "土家织锦"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "changyang-qingjiang",
+   "name": "长阳清江画廊",
+   "type": "景区",
+   "city": "宜昌市",
+   "address": "长阳土家族自治县",
+   "lat": 30.47,
+   "lng": 111.18,
+   "geoPrecision": "approx",
+   "description": "清江流域土家族文化空间，可结合撒叶儿嗬、长阳山歌等表演安排体验。",
+   "tags": [
+    "撒叶儿嗬",
+    "土家族"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "yangloudong",
+   "name": "羊楼洞古镇",
+   "type": "古镇",
+   "city": "咸宁市",
+   "address": "赤壁市羊楼洞镇",
+   "lat": 29.83,
+   "lng": 113.75,
+   "geoPrecision": "approx",
+   "description": "万里茶道源头之一，青砖茶制作技艺与古镇街巷共同构成茶文化体验场景。",
+   "tags": [
+    "青砖茶",
+    "万里茶道"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "lishizhen-memorial",
+   "name": "李时珍纪念馆",
+   "type": "纪念馆",
+   "city": "黄冈市",
+   "address": "蕲春县蕲州镇",
+   "lat": 30.15,
+   "lng": 115.43,
+   "geoPrecision": "approx",
+   "description": "李时珍与《本草纲目》文化展示，连接蕲春艾灸疗法等传统医药项目。",
+   "tags": [
+    "艾灸",
+    "传统医药"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "dongyong-park",
+   "name": "董永公园",
+   "type": "公园",
+   "city": "孝感市",
+   "address": "孝南区槐荫大道",
+   "lat": 30.92,
+   "lng": 113.92,
+   "geoPrecision": "approx",
+   "description": "董永与七仙女传说的地方文化空间，适合作为民间文学类非遗的城市打卡点。",
+   "tags": [
+    "董永传说",
+    "民间文学"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  },
+  {
+   "slug": "huangmei-opera-theater",
+   "name": "黄梅戏大剧院",
+   "type": "剧场",
+   "city": "黄冈市",
+   "address": "黄梅县",
+   "lat": 30.07,
+   "lng": 115.94,
+   "geoPrecision": "approx",
+   "description": "黄梅戏演出与交流空间；具体演出排期以剧院公告为准。",
+   "tags": [
+    "黄梅戏",
+    "传统戏剧"
+   ],
+   "sourceName": "公开资料整理",
+   "verifiedAt": "2026-12-03"
+  }
+ ]
+}

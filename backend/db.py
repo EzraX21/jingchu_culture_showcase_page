@@ -75,6 +75,59 @@ conn.executescript(
       elapsed_ms INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS heritage_items (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      name_en TEXT,
+      category TEXT NOT NULL,
+      level TEXT NOT NULL DEFAULT '国家级',
+      level_rank INTEGER NOT NULL DEFAULT 1,
+      batch TEXT,
+      code TEXT,
+      region TEXT,
+      city TEXT,
+      protection_unit TEXT,
+      summary TEXT,
+      story TEXT,
+      tags TEXT,
+      accent TEXT,
+      source_name TEXT,
+      source_url TEXT,
+      verified_at TEXT,
+      lat REAL,
+      lng REAL,
+      geo_precision TEXT,
+      inheritors TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_heritage_category ON heritage_items(category);
+    CREATE INDEX IF NOT EXISTS idx_heritage_region ON heritage_items(region);
+    CREATE INDEX IF NOT EXISTS idx_heritage_city ON heritage_items(city);
+
+    CREATE TABLE IF NOT EXISTS heritage_sites (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT,
+      city TEXT,
+      address TEXT,
+      lat REAL,
+      lng REAL,
+      geo_precision TEXT,
+      description TEXT,
+      tags TEXT,
+      source_name TEXT,
+      verified_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_sites_city ON heritage_sites(city);
+
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
     """
 )
 
@@ -406,11 +459,15 @@ def get_stats() -> dict[str, Any]:
         ).fetchone()["count"]
         questions = conn.execute("SELECT COUNT(*) AS count FROM ask_logs").fetchone()["count"]
         chapters = conn.execute("SELECT COUNT(*) AS count FROM chapters").fetchone()["count"]
+    heritage = conn.execute("SELECT COUNT(*) AS count FROM heritage_items").fetchone()["count"]
+    sites = conn.execute("SELECT COUNT(*) AS count FROM heritage_sites").fetchone()["count"]
     return {
         "materials": totals["count"],
         "characters": totals["chars"],
         "chunks": totals["chunks"],
         "chapters": chapters,
+        "heritage": heritage,
+        "sites": sites,
         "pending": pending,
         "questions": questions,
         "byType": [dict(row) for row in by_type],

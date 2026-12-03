@@ -2,29 +2,35 @@
 
 > 让每一次看见，都成为读懂荆楚的开始。
 
-面向荆楚（湖北）非物质文化遗产的多语言 AI 文化旅游展示站点：3D 数字展厅、AI 讲解、
-资料/视频知识库问答、明信片创作等互动体验。
+面向荆楚（湖北）非物质文化遗产的多语言 AI 文化旅游平台：145 项官方名录、12 个文化坐标、
+3D 数字展厅、带引用的 AI 讲解、资料/视频知识库问答、行囊收藏与 PWA 离线浏览。
 
 ## 功能一览
 
 | 模块 | 说明 |
 | --- | --- |
 | 多语言 | 中 / 英 / 日 / 韩 / 德 五语切换，Web Speech 语音讲解 |
+| 荆楚非遗图鉴 | **145 项国家级非遗**，按 10 大门类、批次、申报地区检索；每条附官方来源与核验日期 |
+| 文化地图 | **12 个博物馆/传习所/景区坐标**，按城市筛选，支持高德导航深链；坐标明确标注“近似定位” |
+| 我的行囊 | 收藏名录项目与文化坐标，本机持久化，可复制清单 / 导出 JSON |
 | 3D 数字展厅 | Three.js 程序化建模（青瓷莲瓣纹尊 / 曾侯乙式编钟 / 楚式漆器），拖动旋转、自动旋转、全屏 |
-| AI 向导 | 页面内聊天问答（当前为前端本地知识库，可接入后端 RAG） |
+| 可信问答 | BM25 + 领域同义词检索，统一检索上传资料与 145 项名录；返回来源、置信度与“未收录”拒答 |
 | 资料知识库 | Word / Excel / PDF / 网页 / MP4 入库，自动抽取摘要、关键词、分类 |
 | 视频章节 | MP4 自动转写（ASR）、切分章节与知识点 |
 | 研究档案 | 结构化资料卡，可导出 JSON |
 | 明信片工坊 | 三套东方配色生成 SVG 明信片并下载 |
 | 影像复原演示 | 上传图片，滑块对比「复原」效果并导出 |
 | 非遗悬浮精灵 | 浮动讲解 widget（音量 / 氛围光 / 唤醒） |
+| PWA | 生产构建注册 Service Worker，离线缓存名录/坐标与应用外壳 |
 
 ## 技术栈
 
 - **前端**：React 19 + TypeScript + Vite 6 + Three.js + lucide-react
 - **后端**：Python 3 + FastAPI + uvicorn
 - **数据库**：SQLite（WAL），数据目录 `data/`（自动创建）
+- **检索**：BM25 + 中文 bigram + 领域同义词；不依赖向量库即可运行
 - **可选外部服务**：OpenAI 兼容 LLM 接口（智能体抽取 / 生成式问答）、ASR 语音转写
+- **PWA**：manifest + Service Worker（仅生产构建注册）
 - **媒体处理**：ffmpeg / ffprobe（优先系统安装，回退 `node_modules` 内的预装二进制）
 
 ## 目录结构
@@ -34,10 +40,16 @@
 ├── src/                  # 前端
 │   ├── App.tsx           # 主页面与弹窗（研究档案 / 匠人展播 / 明信片等）
 │   ├── data.ts           # 文物数据、五语文案、本地知识库
+│   ├── hubeiGeo.ts       # 湖北市级边界 SVG（DataV GeoAtlas 简化）
 │   ├── api.ts            # 后端 API 客户端（类型化）
 │   ├── styles.css
+│   ├── hooks/
+│   │   └── useFavorites.ts  # 行囊 localStorage
 │   └── components/
-│       ├── Chat.tsx      # AI 向导聊天
+│       ├── Chat.tsx      # AI 向导聊天（来源链接 + 置信度）
+│       ├── HeritageExplorer.tsx # 145 项名录、筛选、详情、朗读
+│       ├── CultureMap.tsx # 文化坐标地图 + 高德深链
+│       ├── TravelPouch.tsx # 行囊清单
 │       ├── Museum3D.tsx  # Three.js 3D 展厅
 │       ├── Restore.tsx   # 影像复原演示
 │       └── Spirit.tsx    # 非遗悬浮精灵
@@ -48,7 +60,10 @@
 │   ├── parsers.py        # Word / Excel / PDF / 网页解析
 │   ├── agent.py          # 资料富化队列 + 问答
 │   ├── video.py          # 视频转写与章节切分
-│   ├── retrieval.py      # 本地检索（无 LLM 回退）
+│   ├── heritage.py       # 名录种子、查询、检索文档
+│   ├── retrieval.py      # BM25 + 同义词 + 引用
+│   ├── eval_retrieval.py # 25 条检索评测
+│   ├── seed/             # 145 项名录 + 12 个文化坐标（含来源）
 │   ├── llm.py            # OpenAI 兼容客户端
 │   ├── serve_web.py      # 无 Node 环境时托管 dist/ 并代理 /api
 │   └── requirements.txt
@@ -85,19 +100,26 @@ npm run build      # tsc 类型检查 + vite build → dist/
 
 ## 测试
 
-后端带两组测试，均为隔离运行、跑完不残留数据：
+后端带四组测试，均为隔离运行、跑完不残留数据：
 
 - **接口契约测试**（`backend/test_contract.py`）：钉死 `src/api.ts` 声明的每个端点响应结构，
   保证后端改动不会删字段、改名或改类型而破坏前端调用。
+- **名录/地图/问答测试**（`backend/test_heritage.py`）：145 项名录、筛选、详情、12 个坐标、
+  名录引用、地图引用与离题拒答。
 - **视频处理测试**（`backend/test_video_pipeline.py`）：覆盖字幕解析、分块、分章等纯函数，
   并用内置 ffmpeg 生成带字幕的 MP4 跑通 `process_video` 全链路（probe → 抽字幕 → 分块 →
   分章 → 入库），校验视频资料的章节接口契约。
+- **UE 状态测试**（`backend/test_unreal.py`）：覆盖虚幻引擎接入的配置/探测/回退。
 
 ```bash
 pip install -r backend/requirements-dev.txt
-.venv/bin/python -m pytest backend/ -v          # 全部
+.venv/bin/python -m pytest backend/ -v          # 全部（41 个）
 .venv/bin/python -m pytest backend/test_contract.py -v   # 仅契约
+.venv/bin/python -m pytest backend/test_heritage.py -v   # 名录/地图/问答
 .venv/bin/python -m pytest backend/test_video_pipeline.py -v  # 仅视频
+
+# 检索层评测（不调用大模型）
+.venv/bin/python -m backend.eval_retrieval
 ```
 
 ## 配置
@@ -117,7 +139,10 @@ pip install -r backend/requirements-dev.txt
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 健康检查（数据库 / LLM / ASR / UE / 队列 / 统计） |
-| GET | `/api/stats` | 资料统计 |
+| GET | `/api/stats` | 资料 + 名录 + 坐标统计 |
+| GET | `/api/heritage` | 非遗名录（q / category / region / batch / level / limit / offset） |
+| GET | `/api/heritage/{slug}` | 非遗项目详情（含官方来源与核验日期） |
+| GET | `/api/sites` | 文化坐标（city / type） |
 | POST | `/api/materials` | 上传资料（multipart `files`） |
 | POST | `/api/materials/url` | 网页 URL 入库 |
 | GET | `/api/unreal/stream` | 获取虚幻引擎渲染接入信息（前端据此切换 3D 渲染） |
@@ -128,5 +153,20 @@ pip install -r backend/requirements-dev.txt
 | DELETE | `/api/materials/{id}` | 删除资料 |
 | GET | `/api/materials/{id}/chapters` | 视频章节 |
 | GET | `/api/chapters` | 章节归档（category / materialId） |
-| POST | `/api/ask` | 基于已入库资料的问答（带引用） |
+| POST | `/api/ask` | 基于已入库资料 + 名录 + 坐标的问答（带引用、置信度与拒答） |
 | GET | `/api/ask/history` | 最近问答记录 |
+
+
+## 路线图与对标
+
+- 功能缺口、需求判断与优先级：[docs/FEATURE-BACKLOG.md](docs/FEATURE-BACKLOG.md)
+- 14 个 GitHub 同类项目对标（2026-12-02 数据快照）：[docs/github-benchmark-report.md](docs/github-benchmark-report.md)
+
+## 数据来源与边界
+
+- **名录**：中国非物质文化遗产网湖北省国家级名录 145 项，抓取日期 2026-12-03；每条保留
+  `sourceUrl`，简介为官方文本摘录。详见 `backend/seed/README.md`。
+- **文化坐标**：12 个博物馆/传习所/景区，坐标为城市/景区级近似定位，界面与导出行均提示“导航前请核实”。
+- **不包含**：传承人全量数据、实时门票/营业信息、用户账号、支付/票务。这些在
+  `docs/FEATURE-BACKLOG.md` 中列为 P0/P1/P2，而不是假装已经支持。
+- **AI 边界**：未配置 LLM 时返回检索摘录；配置后仍要求“严格依据资料 + 标注引用”。低置信度或离题问题会拒答。

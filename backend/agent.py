@@ -156,7 +156,7 @@ def answer_question(
         return {
             "answer": retrieval.build_local_answer(question, matches),
             "mode": "local",
-            "notice": "已入库资料中未检索到相关片段，请补充资料后再试。",
+            "notice": "已入库资料与荆楚非遗名录中未检索到相关片段。可以换个问法，或补充资料后再试。",
         }
 
     local_answer = retrieval.build_local_answer(question, matches)
@@ -172,7 +172,16 @@ def answer_question(
         start = match.get("startSec")
         position = f" · 视频 {format_video_time(start)}" if start is not None else ""
         category = f"（{match['category']}）" if match.get("category") else ""
-        excerpts.append(f"[{index + 1}] 来源《{match['title']}》{category}{position}\n{match['text'][:900]}")
+        if match.get("sourceType") == "heritage":
+            origin = f" · 非遗名录 · {match.get('region') or ''}"
+            url = f"\n官方来源：{match.get('sourceUrl')}" if match.get("sourceUrl") else ""
+        elif match.get("sourceType") == "site":
+            origin = f" · 文化坐标 · {match.get('region') or ''}"
+            url = ""
+        else:
+            origin = position
+            url = ""
+        excerpts.append(f"[{index + 1}] 来源《{match['title']}》{category}{origin}\n{match['text'][:900]}{url}")
     context = "\n\n".join(excerpts)
     language_name = LANGUAGE_NAMES.get(language, "简体中文")
 

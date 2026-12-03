@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDownToLine, ArrowRight, AudioLines, BookOpen, Box, Boxes, ChevronRight,
-  CirclePause, Clapperboard, Download, Expand, FileJson, Globe2, GraduationCap,
-  Headphones, Languages, MapPin, Maximize2, Pause, Play, RotateCcw, ScanLine,
-  Search, Sparkles, WandSparkles, X, Zap,
+  ArrowDownToLine, ArrowRight, AudioLines, Bookmark, BookOpen, Box, Boxes,
+  ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2,
+  GraduationCap, Headphones, Languages, Map, MapPin, Maximize2, Pause, Play,
+  RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
+import CultureMap from './components/CultureMap'
+import HeritageExplorer from './components/HeritageExplorer'
 import Library from './components/Library'
 import Museum3D from './components/Museum3D'
 import Restore from './components/Restore'
 import Spirit from './components/Spirit'
-import { api } from './api'
+import TravelPouch from './components/TravelPouch'
+import { useFavorites } from './hooks/useFavorites'
+import { api, type FavoriteEntry, type Stats } from './api'
 import {
   artisanImage, artifacts, languageOptions, museumImage, translations,
   type ArtifactId, type Language,
 } from './data'
 
-type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | null
+type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
 
 const masterChapters = [
@@ -53,6 +57,9 @@ export default function App() {
   const [greeting, setGreeting] = useState(greetings[0])
   const [greetingIndex, setGreetingIndex] = useState(0)
   const [postcardTheme, setPostcardTheme] = useState<'jade' | 'gold' | 'lacquer'>('jade')
+  const [platformStats, setPlatformStats] = useState<Stats | null>(null)
+  const [mapCity, setMapCity] = useState('')
+  const favorites = useFavorites()
   const museumRef = useRef<HTMLElement>(null)
   const t = translations[language]
   const artifact = artifacts.find((item) => item.id === artifactId) ?? artifacts[0]
@@ -81,7 +88,11 @@ export default function App() {
     let cancelled = false
     const check = () => {
       api.health()
-        .then((result) => { if (!cancelled) setBackendOnline(result.ok) })
+        .then((result) => {
+          if (cancelled) return
+          setBackendOnline(result.ok)
+          setPlatformStats(result.stats)
+        })
         .catch(() => { if (!cancelled) setBackendOnline(false) })
     }
     check()
@@ -125,6 +136,24 @@ export default function App() {
     setNarrating(false)
     setArtifactId(id)
     setResetToken((value) => value + 1)
+  }
+
+  const scrollToSection = (id: string) => {
+    setModal(null)
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20)
+  }
+
+  const toggleFavorite = (entry: FavoriteEntry) => {
+    const saved = favorites.has(entry.kind, entry.id)
+    favorites.toggle(entry)
+    setToast(saved
+      ? (language === 'zh' ? '已从行囊移除' : 'Removed from pouch.')
+      : (language === 'zh' ? '已加入行囊' : 'Saved to pouch.'))
+  }
+
+  const openCultureMap = (city: string) => {
+    setMapCity(city)
+    scrollToSection('culture-map')
   }
 
   const openExperience = (experience: Experience) => {
@@ -203,14 +232,18 @@ export default function App() {
           <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
         </a>
         <nav className="main-nav" aria-label="主导航">
-          <button className={!modal || !['archive', 'research', 'library'].includes(modal) ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
+          <button className={!modal ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
+          <button onClick={() => scrollToSection('heritage')}>{language === 'zh' ? '非遗图鉴' : 'CATALOGUE'}</button>
+          <button onClick={() => scrollToSection('culture-map')}>{language === 'zh' ? '文化地图' : 'MAP'}</button>
           <button className={modal === 'library' ? 'active' : ''} onClick={() => setModal('library')}>{language === 'zh' ? '知识库' : 'KNOWLEDGE'}</button>
-          <button className={modal === 'archive' ? 'active' : ''} onClick={() => setModal('archive')}>{t.navArchive}</button>
-          <button className={modal === 'research' ? 'active' : ''} onClick={() => setModal('research')}>{t.navResearch}</button>
         </nav>
         <div className="header-actions">
           <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
-          <button className="icon-button search-button" onClick={() => setModal('archive')} aria-label={t.navArchive}><Search size={18} /></button>
+          <button className="icon-button search-button" onClick={() => scrollToSection('heritage')} aria-label={language === 'zh' ? '搜索非遗名录' : 'Search catalogue'}><Search size={18} /></button>
+          <button className="icon-button pouch-button" onClick={() => setModal('pouch')} aria-label={language === 'zh' ? '我的行囊' : 'My pouch'}>
+            <Bookmark size={17} />
+            {favorites.count > 0 && <b>{favorites.count}</b>}
+          </button>
           <div className="mini-language"><Globe2 size={15} /><span>{languageOptions.find((item) => item.id === language)?.short}</span></div>
         </div>
       </header>
@@ -225,10 +258,20 @@ export default function App() {
           <div className="hero-metrics">
             <div><strong>03</strong><span>数字展品<br />DIGITAL OBJECTS</span></div>
             <i />
+            <div><strong>{platformStats?.heritage ?? 145}</strong><span>非遗名录<br />ICH RECORDS</span></div>
+            <i />
+            <div><strong>{platformStats?.sites ?? 12}</strong><span>文化坐标<br />CULTURAL SITES</span></div>
+            <i />
             <div><strong>05</strong><span>讲解语言<br />LANGUAGES</span></div>
             <div className="location"><MapPin size={14} /><span>中国 · 荆楚<br />30.59° N / 114.30° E</span></div>
           </div>
         </section>
+
+        <div className="mobile-quick-nav" aria-label="快捷入口">
+          <button onClick={() => scrollToSection('heritage')}><BookOpen size={15} />{language === 'zh' ? '非遗图鉴' : 'CATALOGUE'}<b>{platformStats?.heritage ?? 145}</b></button>
+          <button onClick={() => scrollToSection('culture-map')}><Map size={15} />{language === 'zh' ? '文化地图' : 'MAP'}<b>{platformStats?.sites ?? 12}</b></button>
+          <button onClick={() => setModal('pouch')}><Bookmark size={15} />{language === 'zh' ? '我的行囊' : 'POUCH'}<b>{favorites.count}</b></button>
+        </div>
 
         <section className="experience-dashboard">
           <Chat language={language} />
@@ -299,6 +342,22 @@ export default function App() {
           <button onClick={() => setModal('research')}><span className="audience-icon"><GraduationCap size={20} /></span><span><small>FOR RESEARCHERS</small><strong>{t.scholar}</strong><p>{language === 'zh' ? '结构化档案、工艺解读与可下载研究资料' : 'Structured records, craft context and downloadable research data.'}</p></span><ArrowRight size={18} /></button>
           <button onClick={() => { const index = languageOptions.findIndex((item) => item.id === language); setLanguage(languageOptions[(index + 1) % languageOptions.length].id) }}><span className="audience-icon"><Globe2 size={20} /></span><span><small>FOR GLOBAL LEARNERS</small><strong>{t.global}</strong><p>{language === 'zh' ? '五种语言与文化语境解读，跨越语言理解壁垒' : 'Five languages and cultural context remove barriers to understanding.'}</p></span><ArrowRight size={18} /></button>
         </section>
+
+        <HeritageExplorer
+          language={language}
+          isFavorite={favorites.has}
+          onToggleFavorite={toggleFavorite}
+          onToast={setToast}
+          onOpenMap={openCultureMap}
+        />
+
+        <CultureMap
+          language={language}
+          focusCity={mapCity}
+          isFavorite={favorites.has}
+          onToggleFavorite={toggleFavorite}
+          onToast={setToast}
+        />
       </main>
 
       <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><span>DIGITAL CRAFT STUDY · 2026</span></footer>
@@ -359,6 +418,20 @@ export default function App() {
             <div className="master-chapters"><span className="setting-kicker">CHAPTER SELECT</span><h3>楚式漆艺 · 时间的层叠</h3>{masterChapters.map((chapter, index) => <button key={chapter.number} className={masterChapter === index ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setMasterChapter(index) }}><span>{chapter.number}</span><div><strong>{chapter.title}</strong><small>{chapter.duration}</small></div><Play size={14} /></button>)}<p>{masterChapters[masterChapter].text}</p></div>
           </div>
           <div className="master-caption"><Sparkles size={15} />{language === 'zh' ? '从工序进入文化，从匠人的一天理解传承的一生。' : 'Understand heritage through the people who keep it alive.'}</div>
+        </ModalShell>
+      )}
+
+      {modal === 'pouch' && (
+        <ModalShell onClose={() => setModal(null)} className="pouch-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <TravelPouch
+            items={favorites.items}
+            language={language}
+            onRemove={favorites.remove}
+            onClear={favorites.clear}
+            onExplore={() => { setModal(null); scrollToSection('heritage') }}
+            onToast={setToast}
+          />
         </ModalShell>
       )}
 
