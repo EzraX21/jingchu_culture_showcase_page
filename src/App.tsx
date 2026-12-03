@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDownToLine, ArrowRight, AudioLines, Bookmark, BookOpen, Box, Boxes,
+  ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
   ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2,
   GraduationCap, Headphones, Languages, Map, MapPin, Maximize2, Pause, Play,
   RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
@@ -8,8 +8,10 @@ import {
 import Chat from './components/Chat'
 import CultureMap from './components/CultureMap'
 import HeritageExplorer from './components/HeritageExplorer'
+import InheritorExplorer from './components/InheritorExplorer'
 import Library from './components/Library'
 import Museum3D from './components/Museum3D'
+import OpsDashboard from './components/OpsDashboard'
 import Restore from './components/Restore'
 import Spirit from './components/Spirit'
 import TravelPouch from './components/TravelPouch'
@@ -20,7 +22,7 @@ import {
   type ArtifactId, type Language,
 } from './data'
 
-type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | null
+type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | 'ops' | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
 
 const masterChapters = [
@@ -234,6 +236,7 @@ export default function App() {
         <nav className="main-nav" aria-label="主导航">
           <button className={!modal ? 'active' : ''} onClick={() => { setModal(null); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t.navExplore}</button>
           <button onClick={() => scrollToSection('heritage')}>{language === 'zh' ? '非遗图鉴' : 'CATALOGUE'}</button>
+          <button onClick={() => scrollToSection('inheritors')}>{language === 'zh' ? '传承人' : 'INHERITORS'}</button>
           <button onClick={() => scrollToSection('culture-map')}>{language === 'zh' ? '文化地图' : 'MAP'}</button>
           <button className={modal === 'library' ? 'active' : ''} onClick={() => setModal('library')}>{language === 'zh' ? '知识库' : 'KNOWLEDGE'}</button>
         </nav>
@@ -351,6 +354,8 @@ export default function App() {
           onOpenMap={openCultureMap}
         />
 
+        <InheritorExplorer language={language} onToast={setToast} />
+
         <CultureMap
           language={language}
           focusCity={mapCity}
@@ -360,7 +365,7 @@ export default function App() {
         />
       </main>
 
-      <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><span>DIGITAL CRAFT STUDY · 2026</span></footer>
+      <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><button className="footer-ops" onClick={() => setModal('ops')}><BarChart3 size={13} />{language === 'zh' ? '运营看板' : 'OPERATIONS'}</button><span>DIGITAL CRAFT STUDY · 2026</span></footer>
       <Spirit language={language} narrating={narrating} onNarrate={narrateArtifact} />
       {toast && <div className="toast"><Sparkles size={15} />{toast}</div>}
 
@@ -418,6 +423,13 @@ export default function App() {
             <div className="master-chapters"><span className="setting-kicker">CHAPTER SELECT</span><h3>楚式漆艺 · 时间的层叠</h3>{masterChapters.map((chapter, index) => <button key={chapter.number} className={masterChapter === index ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setMasterChapter(index) }}><span>{chapter.number}</span><div><strong>{chapter.title}</strong><small>{chapter.duration}</small></div><Play size={14} /></button>)}<p>{masterChapters[masterChapter].text}</p></div>
           </div>
           <div className="master-caption"><Sparkles size={15} />{language === 'zh' ? '从工序进入文化，从匠人的一天理解传承的一生。' : 'Understand heritage through the people who keep it alive.'}</div>
+        </ModalShell>
+      )}
+
+      {modal === 'ops' && (
+        <ModalShell onClose={() => setModal(null)} className="ops-modal">
+          <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
+          <OpsDashboard language={language} />
         </ModalShell>
       )}
 

@@ -124,6 +124,29 @@ conn.executescript(
     );
     CREATE INDEX IF NOT EXISTS idx_sites_city ON heritage_sites(city);
 
+    CREATE TABLE IF NOT EXISTS inheritors (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      sex TEXT,
+      nation TEXT,
+      birth TEXT,
+      category TEXT,
+      project TEXT,
+      project_num TEXT,
+      batch TEXT,
+      region TEXT,
+      city TEXT,
+      bio TEXT,
+      source_name TEXT,
+      source_url TEXT,
+      verified_at TEXT,
+      heritage_slug TEXT REFERENCES heritage_items(slug) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_inheritors_heritage ON inheritors(heritage_slug);
+    CREATE INDEX IF NOT EXISTS idx_inheritors_category ON inheritors(category);
+
     CREATE TABLE IF NOT EXISTS app_meta (
       key TEXT PRIMARY KEY,
       value TEXT
@@ -461,6 +484,7 @@ def get_stats() -> dict[str, Any]:
         chapters = conn.execute("SELECT COUNT(*) AS count FROM chapters").fetchone()["count"]
     heritage = conn.execute("SELECT COUNT(*) AS count FROM heritage_items").fetchone()["count"]
     sites = conn.execute("SELECT COUNT(*) AS count FROM heritage_sites").fetchone()["count"]
+    inheritors = conn.execute("SELECT COUNT(*) AS count FROM inheritors").fetchone()["count"]
     return {
         "materials": totals["count"],
         "characters": totals["chars"],
@@ -468,6 +492,7 @@ def get_stats() -> dict[str, Any]:
         "chapters": chapters,
         "heritage": heritage,
         "sites": sites,
+        "inheritors": inheritors,
         "pending": pending,
         "questions": questions,
         "byType": [dict(row) for row in by_type],

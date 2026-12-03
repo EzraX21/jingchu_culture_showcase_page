@@ -2,7 +2,7 @@
 
 > 让每一次看见，都成为读懂荆楚的开始。
 
-面向荆楚（湖北）非物质文化遗产的多语言 AI 文化旅游平台：145 项官方名录、12 个文化坐标、
+面向荆楚（湖北）非物质文化遗产的多语言 AI 文化旅游平台：145 项官方名录、141 位传承人、12 个文化坐标、
 3D 数字展厅、带引用的 AI 讲解、资料/视频知识库问答、行囊收藏与 PWA 离线浏览。
 
 ## 功能一览
@@ -11,6 +11,8 @@
 | --- | --- |
 | 多语言 | 中 / 英 / 日 / 韩 / 德 五语切换，Web Speech 语音讲解 |
 | 荆楚非遗图鉴 | **145 项国家级非遗**，按 10 大门类、批次、申报地区检索；每条附官方来源与核验日期 |
+| 传承人档案 | **141 位国家级代表性传承人**，按姓名/项目/地区搜索；每人附官方档案链接，项目详情页联动展示 |
+| 运营看板 | 来源完整度、传承人关联率、问答零引用、门类分布与待补项目；只读，数据来自本地 SQLite |
 | 文化地图 | **12 个博物馆/传习所/景区坐标**，按城市筛选，支持高德导航深链；坐标明确标注“近似定位” |
 | 我的行囊 | 收藏名录项目与文化坐标，本机持久化，可复制清单 / 导出 JSON |
 | 3D 数字展厅 | Three.js 程序化建模（青瓷莲瓣纹尊 / 曾侯乙式编钟 / 楚式漆器），拖动旋转、自动旋转、全屏 |
@@ -48,6 +50,8 @@
 │   └── components/
 │       ├── Chat.tsx      # AI 向导聊天（来源链接 + 置信度）
 │       ├── HeritageExplorer.tsx # 145 项名录、筛选、详情、朗读
+│       ├── InheritorExplorer.tsx # 141 位传承人档案
+│       ├── OpsDashboard.tsx     # 内容运营看板
 │       ├── CultureMap.tsx # 文化坐标地图 + 高德深链
 │       ├── TravelPouch.tsx # 行囊清单
 │       ├── Museum3D.tsx  # Three.js 3D 展厅
@@ -62,8 +66,9 @@
 │   ├── video.py          # 视频转写与章节切分
 │   ├── heritage.py       # 名录种子、查询、检索文档
 │   ├── retrieval.py      # BM25 + 同义词 + 引用
+│   ├── analytics.py      # 内容健康度 / 问答 / 缺口统计
 │   ├── eval_retrieval.py # 25 条检索评测
-│   ├── seed/             # 145 项名录 + 12 个文化坐标（含来源）
+│   ├── seed/             # 145 项名录 + 141 位传承人 + 12 个文化坐标
 │   ├── llm.py            # OpenAI 兼容客户端
 │   ├── serve_web.py      # 无 Node 环境时托管 dist/ 并代理 /api
 │   └── requirements.txt
@@ -104,8 +109,8 @@ npm run build      # tsc 类型检查 + vite build → dist/
 
 - **接口契约测试**（`backend/test_contract.py`）：钉死 `src/api.ts` 声明的每个端点响应结构，
   保证后端改动不会删字段、改名或改类型而破坏前端调用。
-- **名录/地图/问答测试**（`backend/test_heritage.py`）：145 项名录、筛选、详情、12 个坐标、
-  名录引用、地图引用与离题拒答。
+- **名录/传承人/地图/问答测试**（`backend/test_heritage.py`）：145 项名录、141 位传承人、12 个坐标、
+  名录引用、地图引用、看板统计与离题拒答。
 - **视频处理测试**（`backend/test_video_pipeline.py`）：覆盖字幕解析、分块、分章等纯函数，
   并用内置 ffmpeg 生成带字幕的 MP4 跑通 `process_video` 全链路（probe → 抽字幕 → 分块 →
   分章 → 入库），校验视频资料的章节接口契约。
@@ -113,7 +118,7 @@ npm run build      # tsc 类型检查 + vite build → dist/
 
 ```bash
 pip install -r backend/requirements-dev.txt
-.venv/bin/python -m pytest backend/ -v          # 全部（41 个）
+.venv/bin/python -m pytest backend/ -v          # 全部（45 个）
 .venv/bin/python -m pytest backend/test_contract.py -v   # 仅契约
 .venv/bin/python -m pytest backend/test_heritage.py -v   # 名录/地图/问答
 .venv/bin/python -m pytest backend/test_video_pipeline.py -v  # 仅视频
@@ -142,6 +147,9 @@ pip install -r backend/requirements-dev.txt
 | GET | `/api/stats` | 资料 + 名录 + 坐标统计 |
 | GET | `/api/heritage` | 非遗名录（q / category / region / batch / level / limit / offset） |
 | GET | `/api/heritage/{slug}` | 非遗项目详情（含官方来源与核验日期） |
+| GET | `/api/inheritors` | 代表性传承人（q / category / heritage / city） |
+| GET | `/api/inheritors/{slug}` | 传承人详情（含官方档案链接） |
+| GET | `/api/analytics/summary` | 内容完整度、问答质量、门类分布与内容缺口（只读） |
 | GET | `/api/sites` | 文化坐标（city / type） |
 | POST | `/api/materials` | 上传资料（multipart `files`） |
 | POST | `/api/materials/url` | 网页 URL 入库 |
@@ -166,6 +174,7 @@ pip install -r backend/requirements-dev.txt
 
 - **名录**：中国非物质文化遗产网湖北省国家级名录 145 项，抓取日期 2026-12-03；每条保留
   `sourceUrl`，简介为官方文本摘录。详见 `backend/seed/README.md`。
+- **传承人**：同源国家级代表性传承人 141 位，含姓名、性别、民族、出生年、项目、地区、生平摘录与官方档案链接。
 - **文化坐标**：12 个博物馆/传习所/景区，坐标为城市/景区级近似定位，界面与导出行均提示“导航前请核实”。
 - **不包含**：传承人全量数据、实时门票/营业信息、用户账号、支付/票务。这些在
   `docs/FEATURE-BACKLOG.md` 中列为 P0/P1/P2，而不是假装已经支持。

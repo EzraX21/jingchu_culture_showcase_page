@@ -14,19 +14,28 @@
 - **版权**：简介为官方公开文本的摘录，用于非商业文化展示与研究；商用前请自行确认中国非物质文化遗产网的使用条款，
   并以官方页面为准。
 
-## 2. `sites.json` — 文化坐标（12 个）
+## 2. `inheritors.json` — 国家级代表性传承人（141 位）
+
+- **来源**：中国非物质文化遗产网“国家级非物质文化遗产代表性项目代表性传承人”名单，
+  `https://www.ihchina.cn/art/representative.html?province=420000&limit=100&p=1`（第 2 页同理）。
+- **抓取日期**：2026-12-03。
+- **字段**：姓名、性别、民族、出生年月、门类、代表性项目、项目编号、批次、申报地区、生平摘录、官方档案链接。
+- **关联**：按项目名称 / 项目编号 + 城市匹配到 `heritage_items.slug`；141 位均已匹配。
+- **注意**：出生年与生平为官方公开信息摘录；未公开字段留空，不用推测补齐。
+
+## 3. `sites.json` — 文化坐标（12 个）
 
 - **来源**：公开资料整理（博物馆/景区/传习所名称与地址），未使用未授权图片。
 - **坐标**：城市/景区级近似定位，字段 `geoPrecision: "approx"`；界面明确提示“导航前请核实”。
 - **用途**：把名录项目连接到“可到访”的文化空间；不是导航级 POI 数据库。
 - **下一步**：接入高德 POI 搜索/地理编码，逐条核验坐标与营业信息。
 
-## 3. 地图底图
+## 4. 地图底图
 
 `src/hubeiGeo.ts` 由 DataV GeoAtlas 湖北省 GeoJSON 生成（`420000_full.json`），
 仅保留市级边界并做简化，用于展示；地图数据版权归原提供方。
 
-## 4. 更新方式
+## 5. 更新方式
 
 ```bash
 python scripts/fetch-heritage-seed.py
@@ -34,3 +43,4 @@ python scripts/fetch-heritage-seed.py
 
 脚本会重新抓取两页官方名录并写入 `heritage.json`；执行前建议先备份，
 并在 `backend/heritage.py` 中提升 `SEED_VERSION`，让服务启动时重新导入。
+传承人用 `python scripts/fetch-inheritors-seed.py` 单独更新，并提升 `INHERITOR_SEED_VERSION`。

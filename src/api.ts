@@ -24,6 +24,7 @@ export interface Stats {
   chapters?: number
   heritage?: number
   sites?: number
+  inheritors?: number
   pending: number
   questions: number
   byType: { type: string; count: number }[]
@@ -168,8 +169,40 @@ export interface HeritageSummary {
   inheritors: string[]
 }
 
+export interface InheritorSummary {
+  slug: string
+  name: string
+  sex: string
+  nation: string
+  birth: string
+  category: string
+  project: string
+  projectNum: string
+  batch: string
+  region: string
+  city: string
+  bio: string
+  sourceName: string
+  sourceUrl: string
+  verifiedAt: string
+  heritageSlug: string | null
+}
+
+export interface InheritorListResult {
+  total: number
+  items: InheritorSummary[]
+  limit: number
+  offset: number
+  facets: {
+    categories: HeritageFacet[]
+    cities: HeritageFacet[]
+  }
+  stats: { total: number; categories: number; cities: number }
+}
+
 export interface HeritageDetail extends HeritageSummary {
   story: string
+  inheritorRecords: InheritorSummary[]
 }
 
 export interface HeritageFacet {
@@ -211,6 +244,33 @@ export interface SiteListResult {
   total: number
   items: SiteSummary[]
   cities: HeritageFacet[]
+}
+
+export interface AnalyticsSummary {
+  content: {
+    heritage: number
+    inheritors: number
+    sites: number
+    materials: number
+    questions: number
+  }
+  quality: {
+    sourcePct: number
+    summaryPct: number
+    protectionUnitPct: number
+    inheritorLinkedPct: number
+    noStory: number
+  }
+  questions: {
+    zeroCitation: number
+    recent7d: number
+    top: { question: string; count: number; last_at: string }[]
+  }
+  categories: { name: string; count: number }[]
+  gaps: {
+    noInheritor: { slug: string; name: string; category: string }[]
+    note: string
+  }
 }
 
 export interface FavoriteEntry {
@@ -301,6 +361,18 @@ export const api = {
   },
 
   heritageDetail: (slug: string) => request<HeritageDetail>(`/heritage/${encodeURIComponent(slug)}`),
+
+  inheritors: (params: { q?: string; category?: string; heritage?: string; city?: string; limit?: number; offset?: number } = {}) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') query.set(key, String(value))
+    })
+    return request<InheritorListResult>(`/inheritors?${query}`)
+  },
+
+  inheritorDetail: (slug: string) => request<InheritorSummary>(`/inheritors/${encodeURIComponent(slug)}`),
+
+  analyticsSummary: () => request<AnalyticsSummary>('/analytics/summary'),
 
   sites: (params: { city?: string; type?: string } = {}) => {
     const query = new URLSearchParams()

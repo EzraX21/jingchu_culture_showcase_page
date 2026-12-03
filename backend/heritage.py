@@ -15,6 +15,7 @@ from . import db
 
 SEED_DIR = Path(__file__).resolve().parent / "seed"
 SEED_VERSION = "2026-12-03.2"
+INHERITOR_SEED_VERSION = "2026-12-03.2"
 CATEGORY_ORDER = [
     "民间文学", "传统音乐", "传统舞蹈", "传统戏剧", "曲艺",
     "传统体育、游艺与杂技", "传统美术", "传统技艺", "传统医药", "民俗",
@@ -116,23 +117,76 @@ def _upsert_sites(sites: list[dict[str, Any]]) -> None:
             )
 
 
+def _upsert_inheritors(items: list[dict[str, Any]]) -> None:
+    with db._lock, db.conn:
+        for item in items:
+            db.conn.execute(
+                """
+                INSERT INTO inheritors
+                  (slug, name, sex, nation, birth, category, project, project_num, batch,
+                   region, city, bio, source_name, source_url, verified_at, heritage_slug,
+                   created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(slug) DO UPDATE SET
+                  name=excluded.name, sex=excluded.sex, nation=excluded.nation,
+                  birth=excluded.birth, category=excluded.category, project=excluded.project,
+                  project_num=excluded.project_num, batch=excluded.batch, region=excluded.region,
+                  city=excluded.city, bio=excluded.bio, source_name=excluded.source_name,
+                  source_url=excluded.source_url, verified_at=excluded.verified_at,
+                  heritage_slug=excluded.heritage_slug, updated_at=excluded.updated_at
+                """,
+                (
+                    item["slug"],
+                    item["name"],
+                    item.get("sex") or "",
+                    item.get("nation") or "",
+                    item.get("birth") or "",
+                    item.get("category") or "",
+                    item.get("project") or "",
+                    item.get("projectNum") or "",
+                    item.get("batch") or "",
+                    item.get("region") or "",
+                    item.get("city") or "",
+                    item.get("bio") or "",
+                    item.get("sourceName") or "",
+                    item.get("sourceUrl") or "",
+                    item.get("verifiedAt") or "",
+                    item.get("heritageSlug"),
+                    db.now(),
+                    db.now(),
+                ),
+            )
+
+
 def ensure_seed() -> None:
     """按版本幂等导入种子；版本不变时只做一次版本检查。"""
     meta = db.conn.execute("SELECT value FROM app_meta WHERE key = 'heritage_seed_version'").fetchone()
-    if meta and meta["value"] == SEED_VERSION:
+    inheritor_meta = db.conn.execute("SELECT value FROM app_meta WHERE key = 'inheritor_seed_version'").fetchone()
+    if meta and meta["value"] == SEED_VERSION and inheritor_meta and inheritor_meta["value"] == INHERITOR_SEED_VERSION:
         return
-    heritage = _read_seed("heritage.json")
-    sites = _read_seed("sites.json")
-    if heritage.get("items"):
-        _upsert_items(heritage["items"])
-    if sites.get("items"):
-        _upsert_sites(sites["items"])
-    with db._lock, db.conn:
-        db.conn.execute(
-            "INSERT INTO app_meta(key, value) VALUES('heritage_seed_version', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (SEED_VERSION,),
-        )
+    if not meta or meta["value"] != SEED_VERSION:
+        heritage = _read_seed("heritage.json")
+        sites = _read_seed("sites.json")
+        if heritage.get("items"):
+            _upsert_items(heritage["items"])
+        if sites.get("items"):
+            _upsert_sites(sites["items"])
+        with db._lock, db.conn:
+            db.conn.execute(
+                "INSERT INTO app_meta(key, value) VALUES('heritage_seed_version', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (SEED_VERSION,),
+            )
+    if not inheritor_meta or inheritor_meta["value"] != INHERITOR_SEED_VERSION:
+        inheritors = _read_seed("inheritors.json")
+        if inheritors.get("items"):
+            _upsert_inheritors(inheritors["items"])
+        with db._lock, db.conn:
+            db.conn.execute(
+                "INSERT INTO app_meta(key, value) VALUES('inheritor_seed_version', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (INHERITOR_SEED_VERSION,),
+            )
 
 
 def _parse_list(raw: str | None) -> list[str]:
@@ -247,7 +301,96 @@ def list_items(
 def get_item(slug: str) -> dict[str, Any] | None:
     with db._lock:
         row = db.conn.execute("SELECT * FROM heritage_items WHERE slug = ?", (slug,)).fetchone()
-    return _row_to_item(row, detail=True) if row else None
+    if not row:
+        return None
+    item = _row_to_item(row, detail=True)
+    item["inheritorRecords"] = for_heritage(slug)
+    return item
+
+
+def _inheritor_row(row: Any) -> dict[str, Any]:
+    return {
+        "slug": row["slug"],
+        "name": row["name"],
+        "sex": row["sex"] or "",
+        "nation": row["nation"] or "",
+        "birth": row["birth"] or "",
+        "category": row["category"] or "",
+        "project": row["project"] or "",
+        "projectNum": row["project_num"] or "",
+        "batch": row["batch"] or "",
+        "region": row["region"] or "",
+        "city": row["city"] or "",
+        "bio": row["bio"] or "",
+        "sourceName": row["source_name"] or "",
+        "sourceUrl": row["source_url"] or "",
+        "verifiedAt": row["verified_at"] or "",
+        "heritageSlug": row["heritage_slug"],
+    }
+
+
+def list_inheritors(
+    *, q: str = "", category: str = "", heritage_slug: str = "", city: str = "",
+    limit: int = 16, offset: int = 0,
+) -> dict[str, Any]:
+    filters: list[str] = []
+    params: list[Any] = []
+    if q:
+        filters.append("(name LIKE ? OR project LIKE ? OR bio LIKE ? OR region LIKE ?)")
+        params.extend([f"%{q}%"] * 4)
+    if category:
+        filters.append("category = ?")
+        params.append(category)
+    if heritage_slug:
+        filters.append("heritage_slug = ?")
+        params.append(heritage_slug)
+    if city:
+        filters.append("city = ?")
+        params.append(city)
+    where = f"WHERE {' AND '.join(filters)}" if filters else ""
+    with db._lock:
+        rows = db.conn.execute(
+            f"SELECT * FROM inheritors {where} ORDER BY category, project, name LIMIT ? OFFSET ?",
+            (*params, limit, offset),
+        ).fetchall()
+        total = db.conn.execute(
+            f"SELECT COUNT(*) AS count FROM inheritors {where}", tuple(params)
+        ).fetchone()["count"]
+        categories = db.conn.execute(
+            "SELECT category AS name, COUNT(*) AS count FROM inheritors GROUP BY category ORDER BY count DESC"
+        ).fetchall()
+        cities = db.conn.execute(
+            "SELECT city AS name, COUNT(*) AS count FROM inheritors GROUP BY city ORDER BY count DESC"
+        ).fetchall()
+    return {
+        "total": total,
+        "items": [_inheritor_row(row) for row in rows],
+        "limit": limit,
+        "offset": offset,
+        "facets": {
+            "categories": [dict(row) for row in categories],
+            "cities": [dict(row) for row in cities],
+        },
+        "stats": {
+            "total": db.conn.execute("SELECT COUNT(*) AS count FROM inheritors").fetchone()["count"],
+            "categories": len(categories),
+            "cities": len([row for row in cities if row["name"] not in ("", "湖北省")]),
+        },
+    }
+
+
+def get_inheritor(slug: str) -> dict[str, Any] | None:
+    with db._lock:
+        row = db.conn.execute("SELECT * FROM inheritors WHERE slug = ?", (slug,)).fetchone()
+    return _inheritor_row(row) if row else None
+
+
+def for_heritage(heritage_slug: str) -> list[dict[str, Any]]:
+    with db._lock:
+        rows = db.conn.execute(
+            "SELECT * FROM inheritors WHERE heritage_slug = ? ORDER BY name", (heritage_slug,)
+        ).fetchall()
+    return [_inheritor_row(row) for row in rows]
 
 
 def list_sites(*, city: str = "", type: str = "") -> dict[str, Any]:

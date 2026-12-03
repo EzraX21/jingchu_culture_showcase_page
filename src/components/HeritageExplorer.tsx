@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, Check, CirclePause, ExternalLink,
-  Headphones, Landmark, MapPin, Search, ShieldCheck, Sparkles, X,
+  Headphones, Landmark, MapPin, Search, ShieldCheck, Sparkles, UserRound, X,
 } from 'lucide-react'
 import { api, type FavoriteEntry, type HeritageDetail, type HeritageSummary, type HeritageListResult } from '../api'
 import type { Language } from '../data'
@@ -289,6 +289,20 @@ export default function HeritageExplorer({ language, isFavorite, onToggleFavorit
                   <div className="detail-section">
                     <span>{t.story}</span>
                     <p>{storyRest.startsWith('…') ? storyRest : `…${storyRest}`}</p>
+                  </div>
+                )}
+                {detail?.inheritorRecords && detail.inheritorRecords.length > 0 && (
+                  <div className="detail-section">
+                    <span><UserRound size={13} />{language === 'zh' ? '代表性传承人' : 'Representative inheritors'}</span>
+                    <div className="detail-inheritors">
+                      {detail.inheritorRecords.map((person) => (
+                        <a key={person.slug} href={person.sourceUrl} target="_blank" rel="noreferrer">
+                          <strong>{person.name}</strong>
+                          <small>{person.sex}{person.birth ? ` · ${person.birth}` : ''}{person.nation ? ` · ${person.nation}` : ''}</small>
+                          <ExternalLink size={12} />
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 )}
               </>

@@ -90,3 +90,54 @@ def test_ask_refuses_off_topic_question():
     assert body["citations"] == []
     assert body["confidence"] == 0
     assert "未检索到" in body["answer"] or "暂未检索到" in body["answer"]
+
+
+def test_inheritors_contract():
+    resp = client.get("/api/inheritors?limit=3")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 141
+    assert body["stats"]["total"] == 141
+    assert len(body["items"]) == 3
+    first = body["items"][0]
+    required = {
+        "slug", "name", "sex", "nation", "birth", "category", "project",
+        "projectNum", "batch", "region", "city", "bio", "sourceName",
+        "sourceUrl", "verifiedAt", "heritageSlug",
+    }
+    assert required <= set(first)
+    assert first["sourceUrl"].startswith("https://www.ihchina.cn/ccr_detail/")
+
+
+def test_inheritors_filter_and_detail():
+    resp = client.get("/api/inheritors?heritage=ich-14180")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] >= 1
+    assert all(item["heritageSlug"] == "ich-14180" for item in body["items"])
+    detail = client.get(f"/api/inheritors/{body['items'][0]['slug']}")
+    assert detail.status_code == 200
+    assert detail.json()["name"]
+    assert client.get("/api/inheritors/not-real").status_code == 404
+
+
+def test_heritage_detail_includes_inheritors():
+    resp = client.get("/api/heritage/ich-14180")
+    assert resp.status_code == 200
+    records = resp.json()["inheritorRecords"]
+    assert records
+    assert records[0]["project"] == "汉绣"
+
+
+def test_analytics_summary_contract():
+    resp = client.get("/api/analytics/summary")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["content"]["heritage"] == 145
+    assert body["content"]["inheritors"] == 141
+    assert body["content"]["sites"] == 12
+    assert 0 <= body["quality"]["sourcePct"] <= 1
+    assert body["quality"]["sourcePct"] == 1.0
+    assert body["quality"]["inheritorLinkedPct"] > 0
+    assert isinstance(body["questions"]["top"], list)
+    assert body["categories"]

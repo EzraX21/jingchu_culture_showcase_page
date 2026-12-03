@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, config, db, heritage, llm, parsers, retrieval, unreal, video
+from . import agent, analytics, config, db, heritage, llm, parsers, retrieval, unreal, video
 
 
 class ApiError(Exception):
@@ -54,6 +54,8 @@ heritage.ensure_seed()
 TAGS_METADATA = [
     {"name": "系统", "description": "健康检查与统计信息"},
     {"name": "名录", "description": "荆楚国家级非遗名录、详情与官方来源"},
+    {"name": "传承人", "description": "国家级非遗代表性项目代表性传承人"},
+    {"name": "运营", "description": "内容完整度、问答质量与内容缺口（只读）"},
     {"name": "地图", "description": "博物馆 / 传习所 / 景区文化坐标"},
     {"name": "资料", "description": "Word / Excel / PDF / 网页 / MP4 资料的上传、查询与删除"},
     {"name": "章节", "description": "视频自动切分出的章节与知识点"},
@@ -150,6 +152,7 @@ class Stats(BaseModel):
     chapters: int = Field(default=0, description="章节数")
     heritage: int = Field(default=0, description="非遗名录项目数")
     sites: int = Field(default=0, description="文化地图坐标数")
+    inheritors: int = Field(default=0, description="代表性传承人数")
     pending: int = Field(description="处理中的任务数")
     questions: int = Field(description="累计提问数")
     byType: list[dict[str, Any]] = Field(default_factory=list, description="按资料类型统计")
@@ -346,13 +349,55 @@ class HeritageSummary(BaseModel):
     inheritors: list[str] = Field(default_factory=list)
 
 
-class HeritageDetail(HeritageSummary):
-    story: str = ""
-
-
 class HeritageFacet(BaseModel):
     name: str
     count: int
+
+
+class InheritorSummary(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    slug: str
+    name: str
+    sex: str = ""
+    nation: str = ""
+    birth: str = ""
+    category: str
+    project: str
+    projectNum: str = ""
+    batch: str = ""
+    region: str = ""
+    city: str = ""
+    bio: str = ""
+    sourceName: str = ""
+    sourceUrl: str = ""
+    verifiedAt: str = ""
+    heritageSlug: str | None = None
+
+
+class InheritorFacets(BaseModel):
+    categories: list[HeritageFacet] = Field(default_factory=list)
+    cities: list[HeritageFacet] = Field(default_factory=list)
+
+
+class InheritorStats(BaseModel):
+    total: int
+    categories: int
+    cities: int
+
+
+class InheritorListResponse(BaseModel):
+    total: int
+    items: list[InheritorSummary]
+    limit: int
+    offset: int
+    facets: InheritorFacets
+    stats: InheritorStats
+
+
+class HeritageDetail(HeritageSummary):
+    story: str = ""
+    inheritorRecords: list[InheritorSummary] = Field(default_factory=list)
 
 
 class HeritageFacets(BaseModel):
@@ -754,6 +799,15 @@ def stats() -> dict[str, Any]:
 
 
 @app.get(
+    "/api/analytics/summary",
+    tags=["运营"],
+    summary="内容运营看板（完整度 / 问答 / 缺口，只读）",
+)
+def analytics_summary() -> dict[str, Any]:
+    return analytics.summary()
+
+
+@app.get(
     "/api/heritage",
     response_model=HeritageListResponse,
     tags=["名录"],
@@ -803,6 +857,39 @@ def list_sites(
     type: str = Query(default="", description="类型，如 博物馆"),
 ) -> dict[str, Any]:
     return heritage.list_sites(city=city.strip(), type=type.strip())
+
+
+@app.get(
+    "/api/inheritors",
+    response_model=InheritorListResponse,
+    tags=["传承人"],
+    summary="代表性传承人（按姓名/项目/地区/门类筛选）",
+)
+def inheritor_list(
+    q: str = Query(default="", description="姓名 / 项目 / 简介 / 地区关键词"),
+    category: str = Query(default="", description="十大门类"),
+    heritage_slug: str = Query(default="", alias="heritage", description="限定某个非遗项目 slug"),
+    city: str = Query(default="", description="城市"),
+    limit: int = Query(default=16, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    return heritage.list_inheritors(
+        q=q.strip(), category=category.strip(), heritage_slug=heritage_slug.strip(),
+        city=city.strip(), limit=limit, offset=offset,
+    )
+
+
+@app.get(
+    "/api/inheritors/{slug}",
+    response_model=InheritorSummary,
+    tags=["传承人"],
+    summary="传承人详情（含官方档案链接）",
+)
+def inheritor_detail(slug: str) -> dict[str, Any]:
+    item = heritage.get_inheritor(slug)
+    if not item:
+        raise ApiError(404, "NOT_FOUND", "传承人不存在")
+    return item
 
 
 @app.post(
