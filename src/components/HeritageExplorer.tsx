@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, Check, CirclePause, ExternalLink,
   Headphones, Landmark, MapPin, Search, ShieldCheck, Sparkles, UserRound, X,
@@ -257,7 +258,7 @@ export default function HeritageExplorer({ language, isFavorite, onToggleFavorit
         </div>
       )}
 
-      {selected && (
+      {selected && createPortal((
         <div className="heritage-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetail() }}>
           <article className="heritage-detail" role="dialog" aria-modal="true" aria-label={selected.name}>
             <button className="modal-close" onClick={closeDetail} aria-label={t.close}><X size={18} /></button>
@@ -332,7 +333,7 @@ export default function HeritageExplorer({ language, isFavorite, onToggleFavorit
             </div>
           </article>
         </div>
-      )}
+      ), document.querySelector('.app-shell') ?? document.body)}
     </section>
   )
 }

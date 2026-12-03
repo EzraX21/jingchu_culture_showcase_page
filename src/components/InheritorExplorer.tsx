@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowRight, BookOpen, ExternalLink, Search, ShieldCheck, UserRound, X,
 } from 'lucide-react'
@@ -157,7 +158,7 @@ export default function InheritorExplorer({ language, onToast }: Props) {
         </div>
       )}
 
-      {selected && (
+      {selected && createPortal((
         <div className="heritage-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
           <article className="heritage-detail inheritor-detail" role="dialog" aria-modal="true" aria-label={selected.name}>
             <button className="modal-close" onClick={() => setSelected(null)} aria-label={t.close}><X size={18} /></button>
@@ -191,7 +192,7 @@ export default function InheritorExplorer({ language, onToast }: Props) {
             </div>
           </article>
         </div>
-      )}
+      ), document.querySelector('.app-shell') ?? document.body)}
     </section>
   )
 }

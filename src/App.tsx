@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
   ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2,
-  GraduationCap, Headphones, Languages, Map, MapPin, Maximize2, Pause, Play, UserRound,
+  GraduationCap, Headphones, Languages, Map, MapPin, Maximize2, Pause, Play, Type, UserRound,
   RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
@@ -70,6 +70,12 @@ export default function App() {
   const [platformStats, setPlatformStats] = useState<Stats | null>(null)
   const [mapCity, setMapCity] = useState('')
   const [activeTab, setActiveTab] = useState<Tab>(() => (typeof window === 'undefined' ? 'explore' : readTab()))
+  const [presentation, setPresentation] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    const stored = window.localStorage.getItem('jingchu-presentation')
+    if (stored !== null) return stored === '1'
+    return window.innerWidth >= 1440
+  })
   const favorites = useFavorites()
   const museumRef = useRef<HTMLElement>(null)
   const t = translations[language]
@@ -157,6 +163,10 @@ export default function App() {
   }
 
   useEffect(() => {
+    window.localStorage.setItem('jingchu-presentation', presentation ? '1' : '0')
+  }, [presentation])
+
+  useEffect(() => {
     const onHashChange = () => setActiveTab(readTab())
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -242,7 +252,7 @@ export default function App() {
   ]
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${presentation ? 'presentation' : ''}`}>
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <div className="cloud-pattern cloud-left" /><div className="cloud-pattern cloud-right" />
       <header className="site-header">
@@ -258,6 +268,9 @@ export default function App() {
           <button className="icon-button pouch-button" onClick={() => setModal('pouch')} aria-label={language === 'zh' ? '我的行囊' : 'My pouch'}>
             <Bookmark size={17} />
             {favorites.count > 0 && <b>{favorites.count}</b>}
+          </button>
+          <button className={`presentation-toggle ${presentation ? 'active' : ''}`} onClick={() => setPresentation((value) => !value)} aria-pressed={presentation} title={language === 'zh' ? '大屏演示字号' : 'Large-screen presentation text'}>
+            <Type size={15} /><span>{language === 'zh' ? '演示' : 'PRESENT'}</span>
           </button>
           <div className="mini-language"><Globe2 size={15} /><span>{languageOptions.find((item) => item.id === language)?.short}</span></div>
         </div>

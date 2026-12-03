@@ -1,5 +1,5 @@
 /* 荆楚非遗 PWA：缓存应用外壳、名录与文化坐标，弱网时仍可浏览。 */
-const CACHE = 'jingchu-heritage-v1'
+const CACHE = 'jingchu-heritage-v3'
 const CORE = ['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {
