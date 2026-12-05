@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Globe2 } from 'lucide-react'
+import { Check } from 'lucide-react'
+import TranslationIcon from './TranslationIcon'
 import { languageOptions, type Language } from '../data'
 
 interface LanguageMenuProps {
@@ -7,7 +8,7 @@ interface LanguageMenuProps {
   onChange: (next: Language) => void
   /** compact：头部紧凑样式；inline：用于底栏等场景 */
   variant?: 'header' | 'inline'
-  /** 展示当前语言的短标签（中 / EN）还是完整标签 */
+  /** 保留兼容：图标模式不再显示文字标签 */
   showShort?: boolean
 }
 
@@ -15,7 +16,7 @@ interface LanguageMenuProps {
  * 统一的多语言入口：一个按钮 + 下拉菜单。
  * 页面内所有语言切换都应走这个组件，避免出现多处分散的切换点。
  */
-export default function LanguageMenu({ language, onChange, variant = 'header', showShort = true }: LanguageMenuProps) {
+export default function LanguageMenu({ language, onChange, variant = 'header' }: LanguageMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const current = languageOptions.find((item) => item.id === language) ?? languageOptions[0]
@@ -54,9 +55,8 @@ export default function LanguageMenu({ language, onChange, variant = 'header', s
         aria-label={`切换语言 / Change language（当前：${current.label}）`}
         title={`切换语言 / Change language（当前：${current.label}）`}
       >
-        <Globe2 size={15} />
-        <span className="language-menu-label">{showShort ? current.short : current.label}</span>
-        <ChevronDown size={13} className="language-menu-caret" />
+        <TranslationIcon size={18} className="language-menu-icon" />
+        <span className="sr-only">{current.label}</span>
       </button>
 
       {open && (

@@ -264,13 +264,10 @@ export default function App() {
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <div className="cloud-pattern cloud-left" /><div className="cloud-pattern cloud-right" />
       <header className="site-header">
-        <div className="header-left">
-          <LanguageMenu language={language} onChange={changeLanguage} />
-          <a className="brand" href="#top" aria-label="荆楚非遗首页">
-            <span className="brand-seal">楚<i /></span>
-            <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
-          </a>
-        </div>
+        <a className="brand" href="#top" aria-label="荆楚非遗首页">
+          <span className="brand-seal">楚<i /></span>
+          <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
+        </a>
 
         <div className="header-actions">
           <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
@@ -283,6 +280,7 @@ export default function App() {
           <button className={`presentation-toggle ${presentation ? 'active' : ''}`} onClick={() => setPresentation((value) => !value)} aria-pressed={presentation} title={language === 'zh' ? '大屏演示字号' : 'Large-screen presentation text'}>
             <Type size={15} /><span>{language === 'zh' ? '演示' : 'PRESENT'}</span>
           </button>
+          <LanguageMenu language={language} onChange={changeLanguage} />
         </div>
       </header>
 
