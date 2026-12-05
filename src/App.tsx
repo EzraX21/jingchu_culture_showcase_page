@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
   ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2,
-  GraduationCap, Headphones, Languages, Map, MapPin, Maximize2, Pause, Play, Type, UserRound,
+  GraduationCap, Headphones, Map, MapPin, Maximize2, Pause, Play, Type, UserRound,
   RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
 import CultureMap from './components/CultureMap'
 import HeritageExplorer from './components/HeritageExplorer'
 import InheritorExplorer from './components/InheritorExplorer'
+import LanguageMenu from './components/LanguageMenu'
 import Library from './components/Library'
 import Museum3D from './components/Museum3D'
 import OpsDashboard from './components/OpsDashboard'
@@ -148,6 +149,13 @@ export default function App() {
     speakText(`${artifact.name[language]}。${artifact.description[language]}`, volume)
   }
 
+  // 统一的语言切换入口：切换前先停掉正在进行的语音讲解，避免语言与语音错位
+  const changeLanguage = (next: Language) => {
+    window.speechSynthesis?.cancel()
+    setNarrating(false)
+    setLanguage(next)
+  }
+
   const selectArtifact = (id: ArtifactId) => {
     window.speechSynthesis?.cancel()
     setNarrating(false)
@@ -256,10 +264,13 @@ export default function App() {
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <div className="cloud-pattern cloud-left" /><div className="cloud-pattern cloud-right" />
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="荆楚非遗首页">
-          <span className="brand-seal">楚<i /></span>
-          <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
-        </a>
+        <div className="header-left">
+          <LanguageMenu language={language} onChange={changeLanguage} />
+          <a className="brand" href="#top" aria-label="荆楚非遗首页">
+            <span className="brand-seal">楚<i /></span>
+            <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
+          </a>
+        </div>
 
         <div className="header-actions">
           <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
@@ -272,7 +283,6 @@ export default function App() {
           <button className={`presentation-toggle ${presentation ? 'active' : ''}`} onClick={() => setPresentation((value) => !value)} aria-pressed={presentation} title={language === 'zh' ? '大屏演示字号' : 'Large-screen presentation text'}>
             <Type size={15} /><span>{language === 'zh' ? '演示' : 'PRESENT'}</span>
           </button>
-          <div className="mini-language"><Globe2 size={15} /><span>{languageOptions.find((item) => item.id === language)?.short}</span></div>
         </div>
       </header>
 
@@ -370,7 +380,7 @@ export default function App() {
               </div>
             </div>
             <div className="museum-bottom-bar">
-              <div className="language-switcher"><Languages size={15} />{languageOptions.map((option) => <button key={option.id} className={language === option.id ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setLanguage(option.id) }}>{option.label}</button>)}</div>
+              <div className="museum-language"><LanguageMenu language={language} onChange={changeLanguage} variant="inline" /></div>
               <div className="creation-actions"><button onClick={() => setModal('postcard')}><WandSparkles size={15} />{t.postcard}</button><button onClick={() => setModal('masters')}><Clapperboard size={15} />{t.masters}</button></div>
             </div>
           </section>
@@ -379,7 +389,7 @@ export default function App() {
         <section className="audience-strip" aria-label="三类受众体验">
           <button onClick={() => setModal('postcard')}><span className="audience-icon"><Sparkles size={20} /></span><span><small>FOR YOUTH</small><strong>{t.youth}</strong><p>{language === 'zh' ? '趣味互动、AI 创作，让文化成为愿意分享的体验' : 'Interactive stories and creative postcards make heritage shareable.'}</p></span><ArrowRight size={18} /></button>
           <button onClick={() => setModal('research')}><span className="audience-icon"><GraduationCap size={20} /></span><span><small>FOR RESEARCHERS</small><strong>{t.scholar}</strong><p>{language === 'zh' ? '结构化档案、工艺解读与可下载研究资料' : 'Structured records, craft context and downloadable research data.'}</p></span><ArrowRight size={18} /></button>
-          <button onClick={() => { const index = languageOptions.findIndex((item) => item.id === language); setLanguage(languageOptions[(index + 1) % languageOptions.length].id) }}><span className="audience-icon"><Globe2 size={20} /></span><span><small>FOR GLOBAL LEARNERS</small><strong>{t.global}</strong><p>{language === 'zh' ? '五种语言与文化语境解读，跨越语言理解壁垒' : 'Five languages and cultural context remove barriers to understanding.'}</p></span><ArrowRight size={18} /></button>
+          <button onClick={() => setModal(null)}><span className="audience-icon"><Globe2 size={20} /></span><span><small>FOR GLOBAL LEARNERS</small><strong>{t.global}</strong><p>{language === 'zh' ? '五种语言与文化语境解读，跨越语言理解壁垒' : 'Five languages and cultural context remove barriers to understanding.'}</p></span><ArrowRight size={18} /></button>
         </section>
         </>
         )}

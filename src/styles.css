@@ -63,7 +63,29 @@ img { display: block; max-width: 100%; }
 .connection i, .demo-mode i { width: 5px; height: 5px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 8px var(--jade); animation: pulse 2s infinite; }
 .icon-button { width: 34px; height: 34px; display: grid; place-items: center; color: #9bb7ad; border: 1px solid var(--line); background: rgba(69, 123, 104, .07); border-radius: 50%; }
 .icon-button:hover { color: var(--jade); border-color: var(--jade-dim); }
-.mini-language { height: 34px; min-width: 54px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 7px; border-left: 1px solid var(--line); color: var(--gold); font-size: 12px; }
+.header-left { display: flex; align-items: center; gap: 16px; min-width: 245px; }
+
+/* 统一的多语言入口：左上角按钮 + 下拉 */
+.language-menu { position: relative; }
+.language-menu-trigger { height: 34px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; color: var(--gold); border: 1px solid var(--line); border-radius: 3px; background: rgba(69, 123, 104, .07); font-size: 12px; letter-spacing: 1px; transition: border-color .2s, color .2s, background .2s; }
+.language-menu-trigger:hover, .language-menu-trigger.open { color: var(--jade-bright); border-color: var(--jade-dim); background: rgba(82, 157, 130, .13); }
+.language-menu-label { min-width: 16px; text-align: center; }
+.language-menu-caret { opacity: .65; transition: transform .2s; }
+.language-menu-trigger.open .language-menu-caret { transform: rotate(180deg); }
+
+.language-menu-list { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; min-width: 186px; margin: 0; padding: 6px; list-style: none; border: 1px solid rgba(127, 208, 181, .26); border-radius: 4px; background: rgba(5, 28, 25, .97); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); backdrop-filter: blur(16px); animation: language-menu-in .16s ease-out; }
+@keyframes language-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.language-menu-list button { width: 100%; padding: 8px 9px; display: flex; align-items: center; gap: 9px; color: #a9c4b7; border-radius: 3px; background: none; font-size: 12px; text-align: left; transition: color .15s, background .15s; }
+.language-menu-list button:hover { color: var(--ivory); background: rgba(82, 157, 130, .14); }
+.language-menu-list button.active { color: var(--jade-bright); background: rgba(82, 157, 130, .18); }
+.language-menu-short { flex: 0 0 26px; color: var(--gold); font-family: var(--serif); font-size: 11px; letter-spacing: 1px; }
+.language-menu-name { flex: 1; min-width: 0; }
+.language-menu-check { flex: 0 0 auto; color: var(--jade); }
+
+/* 展厅底栏沿用同一个入口，尺寸略紧凑 */
+.museum-language .language-menu-trigger { height: 28px; padding: 0 8px; font-size: 9px; gap: 5px; }
+.museum-language .language-menu-list { top: auto; bottom: calc(100% + 8px); animation: none; }
+.museum-language .language-menu-list button { padding: 6px 8px; font-size: 10px; }
 
 main { position: relative; z-index: 2; max-width: 1800px; margin: 0 auto; padding: 28px 42px 20px; }
 .hero-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 25px; }
@@ -444,7 +466,6 @@ main { position: relative; z-index: 2; max-width: 1800px; margin: 0 auto; paddin
   .main-nav { display: none; }
   .header-actions { min-width: 0; gap: 5px; }
   .search-button { display: none; }
-  .mini-language { border-left: 0; }
   main { padding: 22px 13px 16px; }
   .hero-heading { margin-bottom: 20px; }
   .eyebrow { font-size: 7px; letter-spacing: 1.4px; }
@@ -1016,7 +1037,7 @@ main { position: relative; z-index: 2; max-width: 1800px; margin: 0 auto; paddin
 .app-shell.presentation .connection { font-size: 13px; }
 .app-shell.presentation .icon-button { width: 40px; height: 40px; }
 .app-shell.presentation .icon-button svg { width: 20px; height: 20px; }
-.app-shell.presentation .mini-language { height: 40px; min-width: 62px; font-size: 14px; }
+.app-shell.presentation .language-menu-trigger { height: 40px; min-width: 62px; font-size: 14px; }
 .app-shell.presentation .presentation-toggle { height: 40px; padding: 0 11px; font-size: 11px; }
 .app-shell.presentation main { padding: 36px 48px 24px; }
 .app-shell.presentation .hero-heading { margin-bottom: 32px; }
