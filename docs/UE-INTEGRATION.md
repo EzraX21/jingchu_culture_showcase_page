@@ -55,7 +55,24 @@ UE 不硬编码任何中文讲解词，也不持有业务版本号。
 
 ## 3. APP ↔ UE 双向通信（问题 2）
 
-协议标识：`jingchu.ue.bridge/1`，JSON over HTTP（UE 侧用 `UHttpRequest` 或自建 socket）。
+协议标识：`jingchu.ue.bridge/1`。提供两种通道：
+
+- **HTTP 轮询**（默认，兼容性好）：UE 侧用 `UHttpRequest`
+- **WebSocket**（低延迟，适合 UE 常驻连接）：`/api/bridge/ws/{sessionId}`
+
+WS 消息格式：
+
+```json
+// UE → 服务端：下行请求
+{ "kind": "command", "type": "set.language", "payload": { "language": "en" } }
+
+// UE → 服务端：上行事件
+{ "kind": "event", "event": { "type": "exhibit.clicked", "anchorId": "A-BELL-01" } }
+
+// 服务端 → UE
+{ "ok": true, "record": { ... }, "seq": 12, "pendingEvents": [ ... ] }
+```
+
 
 ### 3.1 建会话（APP → 后端 → UE）
 
@@ -227,6 +244,7 @@ UE 侧在关卡里为每个展品放一个 `TargetPoint`，Actor Tag 设为对�
 | GET | `/api/bridge/sessions/{id}/commands` | UE 拉取指令 |
 | POST | `/api/bridge/sessions/{id}/events` | UE → APP 事件 |
 | GET | `/api/bridge/sessions/{id}/events` | APP 拉取事件 |
+| WS | `/api/bridge/ws/{id}` | 实时双向通道（command / event） |
 
 ---
 

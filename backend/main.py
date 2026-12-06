@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, File, Query, UploadFile
+from fastapi import FastAPI, File, Query, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -1082,6 +1082,52 @@ def unreal_status() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- UE 展厅 / 桥协议路由
+
+
+@app.websocket("/api/bridge/ws/{session_id}")
+async def bridge_ws(websocket: WebSocket, session_id: str) -> None:
+    """APP ↔ UE 实时通道。
+
+    消息格式（双向 JSON）：
+      下行  {"kind": "command", "type": "set.language", "payload": {...}}
+      上行  {"kind": "event",   "event": {"type": "exhibit.clicked", ...}}
+      响应  {"ok": true, "record": {...}, "pendingEvents": [...], "seq": n}
+    同步 REST 仍可用；WS 适合 UE 常驻连接、低延迟双向。
+    """
+    if bridge.get_session(session_id) is None:
+        await websocket.close(code=4404)
+        return
+    await websocket.accept()
+    try:
+        while True:
+            message = await websocket.receive_json()
+            kind = str(message.get("kind") or "").strip()
+            try:
+                if kind == "command":
+                    record = bridge.send_command(
+                        session_id,
+                        {"type": message.get("type"), "payload": message.get("payload") or {}},
+                    )
+                elif kind == "event":
+                    record = bridge.post_event(session_id, message.get("event") or {})
+                else:
+                    await websocket.send_json({"ok": False, "error": "unknown kind"})
+                    continue
+            except KeyError:
+                await websocket.close(code=4404)
+                return
+            session = bridge.get_session(session_id)
+            await websocket.send_json(
+                {
+                    "ok": True,
+                    "record": record,
+                    "seq": session["seq"] if session else 0,
+                    "pendingEvents": bridge.poll_events(session_id, 0)[-5:] if kind == "command" else [],
+                }
+            )
+    except WebSocketDisconnect:
+        return
+
 
 
 @app.get(

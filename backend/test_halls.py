@@ -251,3 +251,39 @@ def test_bridge_quality_command_switches_package(client):
     snapshot = client.get(f"/api/bridge/sessions/{session_id}").json()
     assert snapshot["config"]["quality"] == "high"
     assert snapshot["config"]["package"]["sizeMb"] > 1000
+
+
+# ---------------------------------------------------------------- WebSocket 实时双向
+
+
+def test_bridge_websocket_roundtrip(client):
+    # 问题 2：WS 上同时支持下行 command 与上行 event
+    created = client.post("/api/bridge/sessions", json={"hallSlug": "hall-bronze"})
+    session_id = created.json()["sessionId"]
+
+    with client.websocket_connect(f"/api/bridge/ws/{session_id}") as ws:
+        ws.send_json({"kind": "command", "type": "set.language", "payload": {"language": "en"}})
+        reply = ws.receive_json()
+        assert reply["ok"] is True
+        assert reply["record"]["type"] == "set.language"
+
+        ws.send_json(
+            {
+                "kind": "event",
+                "event": {"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01"},
+            }
+        )
+        reply = ws.receive_json()
+        assert reply["ok"] is True
+        assert reply["record"]["event"]["handled"] is True
+        assert reply["record"]["event"]["exhibit"]["slug"] == "exhibit-bells"
+
+    # WS 结束后，配置已同步为英文
+    snapshot = client.get(f"/api/bridge/sessions/{session_id}").json()
+    assert snapshot["config"]["language"] == "en"
+
+
+def test_bridge_websocket_unknown_session_rejected(client):
+    with pytest.raises(Exception):
+        with client.websocket_connect("/api/bridge/ws/ue-nope") as ws:
+            ws.receive_json()
