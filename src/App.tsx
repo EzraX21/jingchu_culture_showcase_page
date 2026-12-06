@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
   ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2, Moon, Sun,
-  GraduationCap, Headphones, Map, MapPin, Maximize2, Pause, Play, Type, UserRound,
-  RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
+  GraduationCap, Headphones, MapPin, Maximize2, Pause, Play, Type,
+  Route, RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
-import CultureMap from './components/CultureMap'
+import AcousticLab from './components/AcousticLab'
+import AskPage from './components/AskPage'
+import Catalogue from './components/Catalogue'
+import Curator from './components/Curator'
 import ExhibitionHalls from './components/ExhibitionHalls'
-import HeritageExplorer from './components/HeritageExplorer'
-import InheritorExplorer from './components/InheritorExplorer'
 import LanguageMenu from './components/LanguageMenu'
 import Library from './components/Library'
 import Museum3D from './components/Museum3D'
@@ -26,12 +27,15 @@ import {
 
 type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | 'ops' | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
-const TABS = ['explore', 'heritage', 'inheritors', 'map', 'halls'] as const
+const TABS = ['explore', 'catalogue', 'ask', 'curate'] as const
 type Tab = (typeof TABS)[number]
 
 function readTab(): Tab {
   const raw = window.location.hash.replace('#', '')
-  const alias = raw === 'culture-map' ? 'map' : raw
+  const alias = raw === 'culture-map' ? 'catalogue'
+    : raw === 'heritage' || raw === 'inheritors' || raw === 'map' ? 'catalogue'
+    : raw === 'halls' ? 'explore'
+    : raw
   return (TABS as readonly string[]).includes(alias) ? alias as Tab : 'explore'
 }
 
@@ -70,7 +74,8 @@ export default function App() {
   const [greetingIndex, setGreetingIndex] = useState(0)
   const [postcardTheme, setPostcardTheme] = useState<'jade' | 'gold' | 'lacquer'>('jade')
   const [platformStats, setPlatformStats] = useState<Stats | null>(null)
-  const [mapCity, setMapCity] = useState('')
+  const [mapCity] = useState('')
+  const [catalogueView] = useState<'heritage' | 'inheritors' | 'map' | 'graph'>('heritage')
   const [activeTab, setActiveTab] = useState<Tab>(() => (typeof window === 'undefined' ? 'explore' : readTab()))
   const [presentation, setPresentation] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -199,11 +204,6 @@ export default function App() {
       : (language === 'zh' ? '已加入行囊' : 'Saved to pouch.'))
   }
 
-  const openCultureMap = (city: string) => {
-    setMapCity(city)
-    changeTab('map')
-  }
-
   const openExperience = (experience: Experience) => {
     setActiveExperience(experience)
     if (experience === 'ai') narrateArtifact()
@@ -282,7 +282,7 @@ export default function App() {
 
         <div className="header-actions">
           <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
-          <button className="icon-button search-button" onClick={() => changeTab('heritage')} aria-label={language === 'zh' ? '搜索非遗名录' : 'Search catalogue'}><Search size={18} /></button>
+          <button className="icon-button search-button" onClick={() => changeTab('catalogue')} aria-label={language === 'zh' ? '搜索非遗名录' : 'Search catalogue'}><Search size={18} /></button>
           <button className="icon-button knowledge-button" onClick={() => setModal('library')} aria-label={language === 'zh' ? '知识库' : 'Knowledge base'} title={language === 'zh' ? '知识库' : 'Knowledge base'}><BookOpen size={17} /></button>
           <button className="icon-button pouch-button" onClick={() => setModal('pouch')} aria-label={language === 'zh' ? '我的行囊' : 'My pouch'}>
             <Bookmark size={17} />
@@ -325,19 +325,16 @@ export default function App() {
 
         <div className="discovery-tabs" role="tablist" aria-label="内容分区">
           <button role="tab" aria-selected={activeTab === 'explore'} className={activeTab === 'explore' ? 'active' : ''} onClick={() => changeTab('explore')}>
-            <Boxes size={17} /><span>{language === 'zh' ? '云游' : 'EXPLORE'}</span><b>03</b>
+            <Boxes size={17} /><span>{language === 'zh' ? '云游' : 'EXPLORE'}</span><b>3D</b>
           </button>
-          <button role="tab" aria-selected={activeTab === 'heritage'} className={activeTab === 'heritage' ? 'active' : ''} onClick={() => changeTab('heritage')}>
-            <BookOpen size={17} /><span>{language === 'zh' ? '非遗图鉴' : 'CATALOGUE'}</span><b>{platformStats?.heritage ?? 145}</b>
+          <button role="tab" aria-selected={activeTab === 'catalogue'} className={activeTab === 'catalogue' ? 'active' : ''} onClick={() => changeTab('catalogue')}>
+            <BookOpen size={17} /><span>{language === 'zh' ? '图鉴' : 'CATALOGUE'}</span><b>{platformStats?.heritage ?? 145}</b>
           </button>
-          <button role="tab" aria-selected={activeTab === 'inheritors'} className={activeTab === 'inheritors' ? 'active' : ''} onClick={() => changeTab('inheritors')}>
-            <UserRound size={17} /><span>{language === 'zh' ? '传承人' : 'INHERITORS'}</span><b>{platformStats?.inheritors ?? 141}</b>
+          <button role="tab" aria-selected={activeTab === 'ask'} className={activeTab === 'ask' ? 'active' : ''} onClick={() => changeTab('ask')}>
+            <Sparkles size={17} /><span>{language === 'zh' ? '问答' : 'ASK'}</span><b>AI</b>
           </button>
-          <button role="tab" aria-selected={activeTab === 'map'} className={activeTab === 'map' ? 'active' : ''} onClick={() => changeTab('map')}>
-            <Map size={17} /><span>{language === 'zh' ? '文化地图' : 'MAP'}</span><b>{platformStats?.sites ?? 12}</b>
-          </button>
-          <button role="tab" aria-selected={activeTab === 'halls'} className={activeTab === 'halls' ? 'active' : ''} onClick={() => changeTab('halls')}>
-            <Boxes size={17} /><span>{language === 'zh' ? '数字展厅' : 'HALLS'}</span><b>UE</b>
+          <button role="tab" aria-selected={activeTab === 'curate'} className={activeTab === 'curate' ? 'active' : ''} onClick={() => changeTab('curate')}>
+            <Route size={17} /><span>{language === 'zh' ? '策展' : 'CURATE'}</span><b>NEW</b>
           </button>
         </div>
 
@@ -407,6 +404,10 @@ export default function App() {
           </section>
         </section>
 
+        <AcousticLab language={language} onToast={setToast} />
+
+        <ExhibitionHalls language={language} onToast={setToast} />
+
         <section className="audience-strip" aria-label="三类受众体验">
           <button onClick={() => setModal('postcard')}><span className="audience-icon"><Sparkles size={20} /></span><span><small>FOR YOUTH</small><strong>{t.youth}</strong><p>{language === 'zh' ? '趣味互动、AI 创作，让文化成为愿意分享的体验' : 'Interactive stories and creative postcards make heritage shareable.'}</p></span><ArrowRight size={18} /></button>
           <button onClick={() => setModal('research')}><span className="audience-icon"><GraduationCap size={20} /></span><span><small>FOR RESEARCHERS</small><strong>{t.scholar}</strong><p>{language === 'zh' ? '结构化档案、工艺解读与可下载研究资料' : 'Structured records, craft context and downloadable research data.'}</p></span><ArrowRight size={18} /></button>
@@ -415,29 +416,20 @@ export default function App() {
         </>
         )}
 
-        {activeTab === 'heritage' && (
-        <HeritageExplorer
-          language={language}
-          isFavorite={favorites.has}
-          onToggleFavorite={toggleFavorite}
-          onToast={setToast}
-          onOpenMap={openCultureMap}
-        />
+        {activeTab === 'catalogue' && (
+          <Catalogue
+            language={language}
+            isFavorite={favorites.has}
+            onToggleFavorite={toggleFavorite}
+            onToast={setToast}
+            focusCity={mapCity}
+            initialView={catalogueView}
+          />
         )}
 
-        {activeTab === 'inheritors' && <InheritorExplorer language={language} onToast={setToast} />}
+        {activeTab === 'ask' && <AskPage language={language} onToast={setToast} />}
 
-        {activeTab === 'halls' && <ExhibitionHalls language={language} onToast={setToast} />}
-
-        {activeTab === 'map' && (
-        <CultureMap
-          language={language}
-          focusCity={mapCity}
-          isFavorite={favorites.has}
-          onToggleFavorite={toggleFavorite}
-          onToast={setToast}
-        />
-        )}
+        {activeTab === 'curate' && <Curator language={language} onToast={setToast} />}
       </main>
 
       <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><button className="footer-ops" onClick={() => setModal('ops')}><BarChart3 size={13} />{language === 'zh' ? '运营看板' : 'OPERATIONS'}</button><span>DIGITAL CRAFT STUDY · 2026</span></footer>
@@ -516,7 +508,7 @@ export default function App() {
             language={language}
             onRemove={favorites.remove}
             onClear={favorites.clear}
-            onExplore={() => { setModal(null); changeTab('heritage') }}
+            onExplore={() => { setModal(null); changeTab('catalogue') }}
             onToast={setToast}
           />
         </ModalShell>

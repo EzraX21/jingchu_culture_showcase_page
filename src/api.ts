@@ -428,6 +428,113 @@ export interface HallManifest {
   packages: { quality: 'low' | 'medium' | 'high'; url: string; sizeMb: number; hash: string; version: string }[]
 }
 
+
+// ---------------------------------------------------------------- 四大亮点
+
+export interface BellTone {
+  hz: number
+  note: string
+  cents: number
+}
+
+export interface Bell {
+  id: string
+  name: string
+  layer: string
+  group: string
+  heightCm: number
+  center: BellTone
+  side: BellTone
+  interval: string
+  intervalCents: number
+}
+
+export interface AcousticsData {
+  instrument: {
+    name: string
+    dynasty: string
+    unearthed: string
+    heldBy: string
+    totalBells: number
+    layers: number
+    groups: number
+    inscriptionChars: number
+    range: { low: string; high: string }
+    heritageSlug: string
+  }
+  bells: Bell[]
+  twelveLu: string[]
+  generationOrder: number[]
+  note: string
+  sources: { name: string; url: string }[]
+}
+
+export interface GraphNode {
+  id: string
+  type: 'heritage' | 'inheritor' | 'category' | 'city'
+  label: string
+  slug?: string
+  category?: string
+  city?: string
+  project?: string
+  count?: number
+}
+
+export interface GraphEdge {
+  source: string
+  target: string
+  type: 'belongs' | 'located' | 'inherits'
+}
+
+export interface GraphData {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  stats: { heritage: number; inheritors: number; categories: number; cities: number; nodes: number; edges: number }
+  category: string | null
+  note: string
+}
+
+export interface CuratorStop {
+  order: number
+  kind: 'exhibit' | 'site'
+  title: string
+  minutes: number
+  narration: string
+  hallSlug?: string
+  hallName?: string
+  anchorId?: string
+  exhibitSlug?: string
+  category?: string
+  heritageSlug?: string | null
+  siteSlug?: string
+  city?: string
+  type?: string
+  lat?: number | null
+  lng?: number | null
+}
+
+export interface CuratorPlan {
+  minutes: number
+  totalMinutes: number
+  interests: string[]
+  city: string | null
+  stops: CuratorStop[]
+  summary: string
+  note: string
+}
+
+export interface CitationExport {
+  style: string
+  text: string
+  slug: string
+  name: string
+  sourceName: string
+  sourceUrl: string
+  verifiedAt: string | null
+  accessedAt: string
+  styles: string[]
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, init)
   const payload = await response.json().catch(() => null)
@@ -545,6 +652,23 @@ export const api = {
     return request<SessionConfig>(`/halls/${encodeURIComponent(slug)}/session?${query}`)
   },
 
+
+
+  // ---- 四大亮点 ----
+  acousticsBells: () => request<AcousticsData>('/acoustics/bells'),
+
+  graph: (params: { category?: string; limit?: number } = {}) => {
+    const query = new URLSearchParams()
+    if (params.category) query.set('category', params.category)
+    if (params.limit) query.set('limit', String(params.limit))
+    return request<GraphData>(`/graph?${query}`)
+  },
+
+  curatorPlan: (body: { minutes: number; interests?: string[]; city?: string; language?: string; includeSites?: boolean }) =>
+    request<CuratorPlan>('/curator/plan', json(body)),
+
+  citation: (slug: string, style = 'apa') =>
+    request<CitationExport>(`/heritage/${encodeURIComponent(slug)}/citation?style=${style}`),
 
   hallManifest: (slug: string) => request<HallManifest>(`/halls/${encodeURIComponent(slug)}/manifest`),
 

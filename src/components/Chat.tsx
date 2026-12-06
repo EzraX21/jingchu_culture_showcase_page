@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Bot, Sparkles, User } from 'lucide-react'
 import { api, type Citation } from '../api'
+import EvidenceChain from './EvidenceChain'
 import { answerKnowledge, fallbackAnswer, translations, type Language } from '../data'
 
 interface Message {
@@ -18,7 +19,15 @@ function formatClock(value: number | null) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-export default function Chat({ language }: { language: Language }) {
+export default function Chat({
+  language,
+  onToast,
+  variant = 'panel',
+}: {
+  language: Language
+  onToast?: (message: string) => void
+  variant?: 'panel' | 'page'
+}) {
   const t = translations[language]
   const [input, setInput] = useState('')
   const [thinking, setThinking] = useState(false)
@@ -78,7 +87,7 @@ export default function Chat({ language }: { language: Language }) {
   }
 
   return (
-    <section className="guide-panel tech-panel">
+    <section className={`guide-panel tech-panel ${variant === 'page' ? 'chat-page' : ''}`}>
       <div className="panel-heading">
         <span className="diamond-icon" />
         <h2>{t.guide}</h2>
@@ -121,6 +130,9 @@ export default function Chat({ language }: { language: Language }) {
                     </small>
                   )}
                 </div>
+              )}
+              {message.citations && message.citations.length > 0 && onToast && (
+                <EvidenceChain citations={message.citations} language={language} onToast={onToast} />
               )}
               {message.notice && <small className="chat-notice">{message.notice}</small>}
             </div>

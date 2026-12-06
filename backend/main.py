@@ -21,7 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, analytics, bridge, config, db, halls, heritage, llm, parsers, ratelimit, retrieval, unreal, video
+from . import (acoustics, agent, analytics, bridge, citation, config, curator, db, graph,
+               halls, heritage, llm, parsers, ratelimit, retrieval, unreal, video)
 
 
 class ApiError(Exception):
@@ -371,6 +372,14 @@ class UeEventRequest(BaseModel):
     hallSlug: str | None = None
     anchorId: str | None = None
     language: Literal["zh", "en", "ja", "ko", "de"] = "zh"
+
+
+class CuratorPlanRequest(BaseModel):
+    minutes: int = Field(default=120, ge=30, le=480, description="可用参观时长（分钟）")
+    interests: list[str] = Field(default_factory=list, description="兴趣门类，如 传统技艺、传统戏剧")
+    city: str = Field(default="", description="限定城市，用于补充文化坐标")
+    language: Literal["zh", "en", "ja", "ko", "de"] = "zh"
+    includeSites: bool = Field(default=True, description="是否加入文化坐标站点")
 
 
 class PackagePublishRequest(BaseModel):
@@ -1253,6 +1262,61 @@ def ue_event(payload: UeEventRequest) -> dict[str, Any]:
 def quality_tiers() -> dict[str, Any]:
     tiers = halls.quality_tiers()
     return {"total": len(tiers), "tiers": tiers}
+
+
+# ---------------------------------------------------------------- 声学实验室 / 基因图谱 / 策展 / 引用
+
+
+@app.get(
+    "/api/acoustics/bells",
+    tags=["展厅"],
+    summary="曾侯乙编钟声学数据（一钟双音实验室）",
+)
+def acoustics_bells() -> dict[str, Any]:
+    return acoustics.bell_data()
+
+
+@app.get(
+    "/api/graph",
+    tags=["名录"],
+    summary="文化基因图谱：项目 ↔ 传承人 ↔ 门类 ↔ 地域",
+)
+def culture_graph(
+    category: str = Query(default="", description="限定门类，留空则展示全部门类"),
+    limit: int = Query(default=80, ge=6, le=200, description="项目节点上限"),
+) -> dict[str, Any]:
+    return graph.build_graph(category=category, limit=limit)
+
+
+@app.post(
+    "/api/curator/plan",
+    tags=["名录"],
+    summary="AI 策展人：按时长/兴趣/城市生成观展路线",
+)
+def curator_plan(payload: CuratorPlanRequest) -> dict[str, Any]:
+    return curator.plan(
+        minutes=payload.minutes,
+        interests=payload.interests,
+        city=payload.city,
+        language=payload.language,
+        include_sites=payload.includeSites,
+    )
+
+
+@app.get(
+    "/api/heritage/{slug}/citation",
+    tags=["名录"],
+    summary="导出学术引用（APA / Chicago / BibTeX / RIS）",
+)
+def heritage_citation(
+    slug: str,
+    style: str = Query(default="apa", description="apa | chicago | bibtex | ris"),
+) -> dict[str, Any]:
+    item = heritage.get_item(slug)
+    if not item:
+        raise ApiError(404, "HERITAGE_NOT_FOUND", "名录条目不存在")
+    return citation.format_citation(item, style)
+
 
 
 @app.get(
