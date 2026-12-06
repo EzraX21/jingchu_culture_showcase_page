@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, analytics, config, db, heritage, llm, parsers, retrieval, unreal, video
+from . import agent, analytics, bridge, config, db, halls, heritage, llm, parsers, retrieval, unreal, video
 
 
 class ApiError(Exception):
@@ -49,10 +49,12 @@ async def lifespan(_: FastAPI):
 
 
 heritage.ensure_seed()
+halls.ensure_seed()
 
 
 TAGS_METADATA = [
     {"name": "系统", "description": "健康检查与统计信息"},
+    {"name": "展厅", "description": "UE 展厅资源清单、分包、点位与游览模式"},
     {"name": "名录", "description": "荆楚国家级非遗名录、详情与官方来源"},
     {"name": "传承人", "description": "国家级非遗代表性项目代表性传承人"},
     {"name": "运营", "description": "内容完整度、问答质量与内容缺口（只读）"},
@@ -242,6 +244,100 @@ class UrlImportResponse(BaseModel):
     characters: int
     chunks: int
     status: str
+
+
+# ---------------------------------------------------------------- UE 展厅 / 桥协议模型
+
+
+class HallPackage(BaseModel):
+    quality: Literal["low", "medium", "high"]
+    qualityLabel: dict[str, str] = Field(default_factory=dict)
+    url: str
+    sizeMb: int
+    hash: str = ""
+    features: list[str] = Field(default_factory=list)
+    minDeviceScore: int = 0
+    version: str = ""
+
+
+class HallExhibit(BaseModel):
+    slug: str
+    name: dict[str, str] = Field(default_factory=dict)
+    heritageSlug: str | None = None
+    virtual: dict[str, Any] = Field(default_factory=dict)
+    physical: dict[str, Any] = Field(default_factory=dict)
+    anchorId: str = ""
+
+
+class HallTour(BaseModel):
+    mode: Literal["free", "spirit", "auto", "scholar"]
+    name: dict[str, str] = Field(default_factory=dict)
+    waypoints: list[str] = Field(default_factory=list)
+    narration: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class HallSummary(BaseModel):
+    slug: str
+    name: dict[str, str] = Field(default_factory=dict)
+    summary: dict[str, str] = Field(default_factory=dict)
+    category: str | None = None
+    levelName: str
+    siteSlug: str | None = None
+    city: str | None = None
+    mapAnchor: dict[str, Any] = Field(default_factory=dict)
+    heroExhibit: str | None = None
+    seedVersion: str = ""
+
+
+class HallDetail(HallSummary):
+    packages: list[HallPackage] = Field(default_factory=list)
+    exhibits: list[HallExhibit] = Field(default_factory=list)
+    tours: list[HallTour] = Field(default_factory=list)
+    totalSizeMb: int = 0
+
+
+class HallListResponse(BaseModel):
+    total: int
+    items: list[HallSummary]
+
+
+class SessionConfigResponse(BaseModel):
+    protocol: str
+    sessionId: str
+    hallSlug: str
+    levelName: str
+    language: str
+    quality: str
+    package: dict[str, Any] | None = None
+    mode: str
+    tour: HallTour | None = None
+    anchors: list[dict[str, Any]] = Field(default_factory=list)
+    issuedAt: str
+
+
+class UeEventRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    type: str = Field(description="事件类型：exhibit.clicked / position / mode.changed / ready / heartbeat")
+    hallSlug: str | None = None
+    anchorId: str | None = None
+    language: Literal["zh", "en", "ja", "ko", "de"] = "zh"
+
+
+class BridgeCreateRequest(BaseModel):
+    hallSlug: str = Field(min_length=1, description="展厅 slug")
+    language: Literal["zh", "en", "ja", "ko", "de"] = "zh"
+    quality: Literal["low", "medium", "high"] | None = None
+    deviceScore: int = Field(default=100, ge=0, le=100)
+    mode: Literal["free", "spirit", "auto", "scholar"] = "free"
+
+
+class BridgeCommandRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    type: str = Field(description="set.language / set.mode / set.quality / focus.exhibit / spirit.toggle")
+    payload: dict[str, Any] = Field(default_factory=dict)
+
 
 
 class UeStatus(BaseModel):
@@ -983,6 +1079,203 @@ def unreal_status() -> dict[str, Any]:
     status = unreal.ue_status()
     status["reachable"] = unreal.probe_ue()
     return status
+
+
+# ---------------------------------------------------------------- UE 展厅 / 桥协议路由
+
+
+@app.get(
+    "/api/halls",
+    response_model=HallListResponse,
+    tags=["展厅"],
+    summary="展厅资源清单（按需下载用）",
+)
+def list_halls() -> dict[str, Any]:
+    items = halls.list_halls()
+    return {"total": len(items), "items": items}
+
+
+@app.get(
+    "/api/halls/{slug}",
+    response_model=HallDetail,
+    tags=["展厅"],
+    summary="展厅详情：分包、展品点位、游览模式",
+)
+def get_hall(slug: str) -> dict[str, Any]:
+    hall = halls.get_hall(slug)
+    if not hall:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return hall
+
+
+@app.get(
+    "/api/halls/{slug}/session",
+    response_model=SessionConfigResponse,
+    tags=["展厅"],
+    summary="APP 下发 UE 的会话配置（选包 + 游览模式 + 锚点）",
+)
+def hall_session(
+    slug: str,
+    language: Literal["zh", "en", "ja", "ko", "de"] = Query(default="zh"),
+    deviceScore: int = Query(default=100, ge=0, le=100, description="设备性能评分，用于选画质档位"),
+    quality: Literal["low", "medium", "high"] | None = Query(default=None, description="强制指定画质，留空按 deviceScore 选"),
+    mode: Literal["free", "spirit", "auto", "scholar"] = Query(default="free"),
+) -> dict[str, Any]:
+    hall = halls.get_hall(slug)
+    if not hall:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return halls.build_session_config(
+        hall, language=language, quality=quality, device_score=deviceScore, mode=mode
+    )
+
+
+@app.post(
+    "/api/ue/event",
+    tags=["展厅"],
+    summary="UE 上行事件（展品点击 / 位置回传），服务端补齐 APP 侧文案与资料链接",
+)
+def ue_event(payload: UeEventRequest) -> dict[str, Any]:
+    return halls.parse_ue_event(payload.model_dump())
+
+
+
+# ---------------------------------------------------------------- 桥会话 / 画质 / 导览 / 坐标
+
+
+@app.get(
+    "/api/quality/tiers",
+    tags=["展厅"],
+    summary="画质分级表（Lumen/Nanite/分辨率/目标帧率）",
+)
+def quality_tiers() -> dict[str, Any]:
+    tiers = halls.quality_tiers()
+    return {"total": len(tiers), "tiers": tiers}
+
+
+@app.get(
+    "/api/halls/{slug}/coordinates",
+    tags=["展厅"],
+    summary="统一坐标体系：虚拟坐标 ↔ 现实坐标 ↔ 锚点",
+)
+def hall_coordinates(slug: str) -> dict[str, Any]:
+    payload = halls.coordinate_map(slug)
+    if not payload:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return payload
+
+
+@app.get(
+    "/api/halls/{slug}/spirit-route",
+    tags=["展厅"],
+    summary="精灵导览路线（虚拟 NavMesh 与实体感应避障分离）",
+)
+def hall_spirit_route(slug: str, mode: Literal["spirit", "auto", "scholar", "free"] = Query(default="spirit")) -> dict[str, Any]:
+    payload = halls.spirit_route(slug, mode)
+    if not payload:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return payload
+
+
+@app.post(
+    "/api/bridge/sessions",
+    status_code=201,
+    tags=["展厅"],
+    summary="创建 APP↔UE 桥会话，返回下发给 UE 的初始配置",
+)
+def bridge_create(payload: BridgeCreateRequest) -> dict[str, Any]:
+    try:
+        session = bridge.create_session(
+            payload.hallSlug,
+            language=payload.language,
+            quality=payload.quality,
+            device_score=payload.deviceScore,
+            mode=payload.mode,
+        )
+    except KeyError:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return {
+        "sessionId": session["sessionId"],
+        "hallSlug": session["hallSlug"],
+        "config": session["config"],
+        "createdAt": session["createdAt"],
+    }
+
+
+@app.get(
+    "/api/bridge/sessions/{session_id}",
+    tags=["展厅"],
+    summary="桥会话快照（当前配置与消息计数）",
+)
+def bridge_snapshot(session_id: str) -> dict[str, Any]:
+    snapshot = bridge.snapshot(session_id)
+    if not snapshot:
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return snapshot
+
+
+@app.delete(
+    "/api/bridge/sessions/{session_id}",
+    tags=["展厅"],
+    summary="关闭桥会话",
+)
+def bridge_drop(session_id: str) -> dict[str, Any]:
+    if not bridge.drop_session(session_id):
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return {"ok": True, "sessionId": session_id}
+
+
+@app.post(
+    "/api/bridge/sessions/{session_id}/commands",
+    tags=["展厅"],
+    summary="APP 下发指令给 UE（语言/模式/画质/聚焦展品）",
+)
+def bridge_command(session_id: str, payload: BridgeCommandRequest) -> dict[str, Any]:
+    try:
+        record = bridge.send_command(session_id, payload.model_dump())
+    except KeyError:
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return record
+
+
+@app.get(
+    "/api/bridge/sessions/{session_id}/commands",
+    tags=["展厅"],
+    summary="UE 拉取待执行指令（after 为上次 seq）",
+)
+def bridge_commands(session_id: str, after: int = Query(default=0, ge=0)) -> dict[str, Any]:
+    try:
+        items = bridge.poll_commands(session_id, after)
+    except KeyError:
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return {"items": items, "nextAfter": items[-1]["seq"] if items else after}
+
+
+@app.post(
+    "/api/bridge/sessions/{session_id}/events",
+    status_code=201,
+    tags=["展厅"],
+    summary="UE 上报事件（展品点击/位置/就绪），服务端补齐 APP 侧文案",
+)
+def bridge_post_event(session_id: str, payload: UeEventRequest) -> dict[str, Any]:
+    try:
+        record = bridge.post_event(session_id, payload.model_dump())
+    except KeyError:
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return record
+
+
+@app.get(
+    "/api/bridge/sessions/{session_id}/events",
+    tags=["展厅"],
+    summary="APP 拉取 UE 事件（after 为上次 seq）",
+)
+def bridge_events(session_id: str, after: int = Query(default=0, ge=0)) -> dict[str, Any]:
+    try:
+        items = bridge.poll_events(session_id, after)
+    except KeyError:
+        raise ApiError(404, "SESSION_NOT_FOUND", "会话不存在")
+    return {"items": items, "nextAfter": items[-1]["seq"] if items else after}
+
 
 
 @app.get(

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import Chat from './components/Chat'
 import CultureMap from './components/CultureMap'
+import ExhibitionHalls from './components/ExhibitionHalls'
 import HeritageExplorer from './components/HeritageExplorer'
 import InheritorExplorer from './components/InheritorExplorer'
 import LanguageMenu from './components/LanguageMenu'
@@ -25,7 +26,7 @@ import {
 
 type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | 'ops' | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
-const TABS = ['explore', 'heritage', 'inheritors', 'map'] as const
+const TABS = ['explore', 'heritage', 'inheritors', 'map', 'halls'] as const
 type Tab = (typeof TABS)[number]
 
 function readTab(): Tab {
@@ -316,6 +317,9 @@ export default function App() {
           <button role="tab" aria-selected={activeTab === 'map'} className={activeTab === 'map' ? 'active' : ''} onClick={() => changeTab('map')}>
             <Map size={17} /><span>{language === 'zh' ? '文化地图' : 'MAP'}</span><b>{platformStats?.sites ?? 12}</b>
           </button>
+          <button role="tab" aria-selected={activeTab === 'halls'} className={activeTab === 'halls' ? 'active' : ''} onClick={() => changeTab('halls')}>
+            <Boxes size={17} /><span>{language === 'zh' ? '数字展厅' : 'HALLS'}</span><b>UE</b>
+          </button>
         </div>
 
         {activeTab === 'explore' && (
@@ -403,6 +407,8 @@ export default function App() {
         )}
 
         {activeTab === 'inheritors' && <InheritorExplorer language={language} onToast={setToast} />}
+
+        {activeTab === 'halls' && <ExhibitionHalls language={language} onToast={setToast} />}
 
         {activeTab === 'map' && (
         <CultureMap

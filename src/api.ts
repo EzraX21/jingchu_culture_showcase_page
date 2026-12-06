@@ -283,6 +283,129 @@ export interface FavoriteEntry {
   lng?: number | null
 }
 
+
+// ---------------------------------------------------------------- UE 展厅 / 桥协议
+
+export interface HallQualityLabel { zh?: string; en?: string }
+
+export interface HallPackage {
+  quality: 'low' | 'medium' | 'high'
+  qualityLabel: HallQualityLabel
+  url: string
+  sizeMb: number
+  hash: string
+  features: string[]
+  minDeviceScore: number
+  version: string
+}
+
+export interface HallExhibit {
+  slug: string
+  name: Record<string, string>
+  heritageSlug: string | null
+  virtual: { x?: number; y?: number; z?: number; yaw?: number }
+  physical: { zone?: string; x?: number; y?: number; z?: number }
+  anchorId: string
+}
+
+export interface HallTourStepNarration {
+  at: string
+  text: Record<string, string>
+}
+
+export interface HallTour {
+  mode: 'free' | 'spirit' | 'auto' | 'scholar'
+  name: Record<string, string>
+  waypoints: string[]
+  narration: HallTourStepNarration[]
+}
+
+export interface HallSummary {
+  slug: string
+  name: Record<string, string>
+  summary: Record<string, string>
+  category: string | null
+  levelName: string
+  siteSlug: string | null
+  city: string | null
+  mapAnchor: { x?: number; y?: number; z?: number }
+  heroExhibit: string | null
+  seedVersion: string
+}
+
+export interface HallDetail extends HallSummary {
+  packages: HallPackage[]
+  exhibits: HallExhibit[]
+  tours: HallTour[]
+  totalSizeMb: number
+}
+
+export interface QualityTier {
+  id: 'low' | 'medium' | 'high'
+  label: HallQualityLabel
+  description: HallQualityLabel
+  lumen: boolean
+  nanite: boolean
+  virtualShadowMaps: boolean
+  resolutionScale: number
+  targetFps: number
+  levelStreaming: boolean
+  recommendedDeviceScore: number
+}
+
+export interface HallAnchor {
+  anchorId: string
+  exhibitSlug: string
+  virtual: HallExhibit['virtual']
+  label: string
+}
+
+export interface SessionConfig {
+  protocol: string
+  sessionId: string
+  hallSlug: string
+  levelName: string
+  language: string
+  quality: 'low' | 'medium' | 'high'
+  package: { url: string; sizeMb: number; hash: string } | null
+  mode: HallTour['mode']
+  tour: HallTour | null
+  anchors: HallAnchor[]
+  issuedAt: string
+}
+
+export interface BridgeEventRecord {
+  seq: number
+  at: string
+  event: {
+    received: boolean
+    type: string
+    hallSlug: string
+    anchorId: string | null
+    handled: boolean
+    exhibit: { slug: string; name: string; heritageSlug: string | null; detailRoute: string | null } | null
+    virtual?: { x?: number; y?: number; z?: number }
+  }
+}
+
+export interface CoordinatePoint {
+  anchorId: string
+  exhibitSlug: string
+  name: Record<string, string>
+  virtual: HallExhibit['virtual']
+  physical: HallExhibit['physical']
+}
+
+export interface SpiritRouteStep {
+  order: number
+  exhibitSlug: string
+  anchorId: string
+  name: Record<string, string>
+  narration: Record<string, string>
+  virtual: { target: HallExhibit['virtual']; navigation: string }
+  physical: { target: HallExhibit['physical']; anchorId: string; navigation: string; note: string }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, init)
   const payload = await response.json().catch(() => null)
@@ -383,4 +506,39 @@ export const api = {
   },
 
   history: (limit = 20) => request<{ total: number; items: AskHistoryItem[] }>(`/ask/history?limit=${limit}`),
+
+  // ---- UE 展厅 ----
+  halls: () => request<{ total: number; items: HallSummary[] }>('/halls'),
+
+  hallDetail: (slug: string) => request<HallDetail>(`/halls/${encodeURIComponent(slug)}`),
+
+  qualityTiers: () => request<{ total: number; tiers: QualityTier[] }>('/quality/tiers'),
+
+  hallSession: (slug: string, params: { deviceScore?: number; quality?: string; mode?: string; language?: string } = {}) => {
+    const query = new URLSearchParams()
+    query.set('language', params.language || 'zh')
+    query.set('deviceScore', String(params.deviceScore ?? 100))
+    if (params.quality) query.set('quality', params.quality)
+    if (params.mode) query.set('mode', params.mode)
+    return request<SessionConfig>(`/halls/${encodeURIComponent(slug)}/session?${query}`)
+  },
+
+  hallCoordinates: (slug: string) => request<{ hallSlug: string; levelName: string; mapAnchor: Record<string, number>; points: CoordinatePoint[] }>(`/halls/${encodeURIComponent(slug)}/coordinates`),
+
+  spiritRoute: (slug: string, mode = 'spirit') =>
+    request<{ hallSlug: string; mode: string; name: Record<string, string>; steps: SpiritRouteStep[] }>(`/halls/${encodeURIComponent(slug)}/spirit-route?mode=${mode}`),
+
+  // ---- APP↔UE 桥 ----
+  bridgeCreate: (body: { hallSlug: string; language?: string; quality?: string; deviceScore?: number; mode?: string }) =>
+    request<{ sessionId: string; hallSlug: string; config: SessionConfig; createdAt: string }>('/bridge/sessions', json(body)),
+
+  bridgeSnapshot: (sessionId: string) => request<{ sessionId: string; config: SessionConfig; seq: number; commandCount: number; eventCount: number }>(`/bridge/sessions/${sessionId}`),
+
+  bridgeCommand: (sessionId: string, body: { type: string; payload?: Record<string, unknown> }) =>
+    request<{ seq: number; type: string; payload: Record<string, unknown>; at: string }>(`/bridge/sessions/${sessionId}/commands`, json(body)),
+
+  bridgeEvents: (sessionId: string, after = 0) =>
+    request<{ items: BridgeEventRecord[]; nextAfter: number }>(`/bridge/sessions/${sessionId}/events?after=${after}`),
+
+  bridgeDrop: (sessionId: string) => request<{ ok: boolean }>(`/bridge/sessions/${sessionId}`, { method: 'DELETE' }),
 }

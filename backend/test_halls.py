@@ -1,0 +1,253 @@
+"""UE 展厅资源清单与 APP↔UE 桥协议测试。
+
+覆盖 8 个需求的落地约束：
+1/4/5 分包与版本清单、2 桥协议双向、3 画质分级、6 游览模式、7 坐标映射、8 精灵点位。
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from . import main
+
+# 只读测试：展厅种子在 main 导入时已幂等写入，测试不新增任何数据。
+@pytest.fixture(scope="module")
+def client():
+    return TestClient(main.app)
+
+
+def test_halls_seeded(client):
+    resp = client.get("/api/halls")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] >= 3
+    slug = {item["slug"] for item in body["items"]}
+    assert {"hall-bronze", "hall-lacquer", "hall-textile"} <= slug
+
+
+def test_hall_detail_has_packages_exhibits_tours(client):
+    resp = client.get("/api/halls/hall-bronze")
+    assert resp.status_code == 200
+    hall = resp.json()
+    # 问题 1/4/5：独立子关卡 + 分档资源包 + 版本
+    assert hall["levelName"].startswith("/Game/Halls/")
+    qualities = [p["quality"] for p in hall["packages"]]
+    assert set(qualities) == {"low", "medium", "high"}
+    for package in hall["packages"]:
+        assert package["url"].endswith(".pak")
+        assert package["sizeMb"] > 0
+        assert package["hash"]
+    # 问题 7：展品同时具备虚拟与现实坐标与锚点
+    for exhibit in hall["exhibits"]:
+        assert exhibit["anchorId"]
+        assert exhibit["virtual"]
+        assert exhibit["physical"]
+    # 问题 6：四类游览模式
+    assert {t["mode"] for t in hall["tours"]} == {"free", "spirit", "auto", "scholar"}
+
+
+def test_hall_size_decreases_with_quality(client):
+    hall = client.get("/api/halls/hall-bronze").json()
+    sizes = {p["quality"]: p["sizeMb"] for p in hall["packages"]}
+    assert sizes["high"] > sizes["medium"] > sizes["low"]
+
+
+def test_session_picks_quality_by_device_score(client):
+    # 问题 3：低分设备拿到 low 包，高分设备拿到 high 包
+    low = client.get("/api/halls/hall-bronze/session?deviceScore=10").json()
+    high = client.get("/api/halls/hall-bronze/session?deviceScore=95").json()
+    assert low["quality"] == "low"
+    assert high["quality"] == "high"
+    assert low["package"]["sizeMb"] < high["package"]["sizeMb"]
+
+
+def test_session_force_quality(client):
+    # 问题 3：允许用户手动锁画质
+    resp = client.get("/api/halls/hall-lacquer/session?quality=medium&deviceScore=95")
+    assert resp.json()["quality"] == "medium"
+
+
+def test_session_carries_mode_and_anchors(client):
+    resp = client.get("/api/halls/hall-bronze/session?mode=spirit&language=en")
+    assert resp.status_code == 200
+    cfg = resp.json()
+    assert cfg["protocol"] == "jingchu.ue.bridge/1"
+    assert cfg["mode"] == "spirit"
+    assert cfg["tour"] is not None
+    assert cfg["tour"]["waypoints"]
+    # 问题 2：锚点带虚拟坐标，UE 只回传 anchorId
+    assert cfg["anchors"]
+    for anchor in cfg["anchors"]:
+        assert anchor["anchorId"]
+        assert "virtual" in anchor
+
+
+def test_ue_exhibit_click_returns_app_side_copy(client):
+    # 问题 2：UE 回传点击 -> APP 补文案与资料链接，文案不在 UE 里硬写死
+    resp = client.post(
+        "/api/ue/event",
+        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01", "language": "zh"},
+    )
+    assert resp.status_code == 200
+    event = resp.json()
+    assert event["handled"] is True
+    assert event["exhibit"]["slug"] == "exhibit-bells"
+    assert event["exhibit"]["name"]
+    assert event["exhibit"]["detailRoute"].startswith("/api/heritage/")
+
+
+def test_ue_event_position_is_accepted(client):
+    # 问题 7/8：位置回传用于虚拟/实体精灵坐标对齐
+    resp = client.post(
+        "/api/ue/event",
+        json={"type": "position", "hallSlug": "hall-bronze", "virtual": {"x": 1.0, "y": 0.0, "z": -2.0}},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["handled"] is True
+
+
+def test_ue_event_unknown_anchor_not_handled(client):
+    resp = client.post(
+        "/api/ue/event",
+        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-NOPE", "language": "zh"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["handled"] is False
+    assert resp.json()["exhibit"] is None
+
+
+def test_hall_not_found(client):
+    assert client.get("/api/halls/no-such-hall").status_code == 404
+    assert client.get("/api/halls/no-such-hall/session").status_code == 404
+
+
+def test_quality_enum_rejected(client):
+    assert client.get("/api/halls/hall-bronze/session?quality=ultra").status_code == 422
+    assert client.get("/api/halls/hall-bronze/session?mode=party").status_code == 422
+
+
+def test_hall_levels_are_distinct(client):
+    # 问题 4：每个展厅独立子关卡，可单独打包/更新
+    levels = set()
+    for slug in ("hall-bronze", "hall-lacquer", "hall-textile"):
+        levels.add(client.get(f"/api/halls/{slug}").json()["levelName"])
+    assert len(levels) == 3
+
+
+def test_package_versions_present(client):
+    # 问题 5：资源清单带版本，更新只换包
+    hall = client.get("/api/halls/hall-bronze").json()
+    for package in hall["packages"]:
+        assert package["version"]
+
+
+# ---------------------------------------------------------------- 画质分级 / 坐标 / 导览
+
+
+def test_quality_tiers(client):
+    # 问题 3：画质分级要明确 Lumen/Nanite 与目标帧率
+    tiers = client.get("/api/quality/tiers").json()["tiers"]
+    ids = {t["id"] for t in tiers}
+    assert ids == {"high", "medium", "low"}
+    by_id = {t["id"]: t for t in tiers}
+    assert by_id["high"]["lumen"] is True
+    assert by_id["high"]["nanite"] is True
+    assert by_id["medium"]["lumen"] is False
+    assert by_id["high"]["targetFps"] > by_id["low"]["targetFps"]
+    assert by_id["high"]["resolutionScale"] > by_id["low"]["resolutionScale"]
+
+
+def test_coordinate_map_maps_virtual_to_physical(client):
+    # 问题 7：同一套点位同时给虚拟与实体精灵
+    data = client.get("/api/halls/hall-bronze/coordinates").json()
+    assert data["points"]
+    for point in data["points"]:
+        assert point["anchorId"]
+        assert point["virtual"]
+        assert point["physical"]
+        assert point["physical"].get("zone")
+
+
+def test_spirit_route_separates_virtual_and_physical(client):
+    # 问题 8：虚拟精灵走 NavMesh，实体精灵用自带感应
+    route = client.get("/api/halls/hall-bronze/spirit-route?mode=spirit").json()
+    assert route["mode"] == "spirit"
+    assert route["steps"]
+    for step in route["steps"]:
+        assert step["virtual"]["navigation"] == "navmesh"
+        assert step["physical"]["navigation"] == "onboard-sensor"
+        assert step["physical"]["anchorId"] == step["anchorId"]
+
+
+def test_spirit_route_unknown_hall(client):
+    assert client.get("/api/halls/nope/spirit-route").status_code == 404
+    assert client.get("/api/halls/nope/coordinates").status_code == 404
+
+
+# ---------------------------------------------------------------- 双向桥会话
+
+
+def test_bridge_session_roundtrip(client):
+    # 问题 2：建会话 -> 下发指令 -> UE 拉取 -> UE 上报事件 -> APP 拉取
+    created = client.post(
+        "/api/bridge/sessions",
+        json={"hallSlug": "hall-bronze", "language": "zh", "deviceScore": 90, "mode": "spirit"},
+    )
+    assert created.status_code == 201
+    session_id = created.json()["sessionId"]
+    assert created.json()["config"]["quality"] == "high"
+
+    # APP 下发切换语言
+    cmd = client.post(
+        f"/api/bridge/sessions/{session_id}/commands",
+        json={"type": "set.language", "payload": {"language": "en"}},
+    )
+    assert cmd.status_code == 200
+    assert cmd.json()["seq"] >= 1
+
+    # UE 拉取指令
+    polled = client.get(f"/api/bridge/sessions/{session_id}/commands?after=0").json()
+    assert any(c["type"] == "set.language" for c in polled["items"])
+
+    # 会话配置已同步为英文
+    snapshot = client.get(f"/api/bridge/sessions/{session_id}").json()
+    assert snapshot["config"]["language"] == "en"
+
+    # UE 上报展品点击
+    event = client.post(
+        f"/api/bridge/sessions/{session_id}/events",
+        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01", "language": "en"},
+    )
+    assert event.status_code == 201
+    assert event.json()["event"]["handled"] is True
+
+    # APP 拉取事件
+    events = client.get(f"/api/bridge/sessions/{session_id}/events?after=0").json()
+    assert events["items"]
+    assert events["items"][0]["event"]["exhibit"]["slug"] == "exhibit-bells"
+
+
+def test_bridge_session_not_found(client):
+    assert client.get("/api/bridge/sessions/ue-nope").status_code == 404
+    assert client.post("/api/bridge/sessions/ue-nope/commands", json={"type": "set.language"}).status_code == 404
+
+
+def test_bridge_drop_session(client):
+    created = client.post("/api/bridge/sessions", json={"hallSlug": "hall-lacquer"})
+    session_id = created.json()["sessionId"]
+    assert client.delete(f"/api/bridge/sessions/{session_id}").json()["ok"] is True
+    assert client.get(f"/api/bridge/sessions/{session_id}").status_code == 404
+
+
+def test_bridge_quality_command_switches_package(client):
+    created = client.post("/api/bridge/sessions", json={"hallSlug": "hall-bronze", "quality": "low"})
+    session_id = created.json()["sessionId"]
+    assert created.json()["config"]["quality"] == "low"
+    client.post(
+        f"/api/bridge/sessions/{session_id}/commands",
+        json={"type": "set.quality", "payload": {"quality": "high"}},
+    )
+    snapshot = client.get(f"/api/bridge/sessions/{session_id}").json()
+    assert snapshot["config"]["quality"] == "high"
+    assert snapshot["config"]["package"]["sizeMb"] > 1000

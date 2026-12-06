@@ -151,6 +151,67 @@ conn.executescript(
       key TEXT PRIMARY KEY,
       value TEXT
     );
+
+    -- UE 展厅：每个展厅是一个独立子关卡（Level Streaming），可单独更新
+    CREATE TABLE IF NOT EXISTS halls (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      summary TEXT,
+      category TEXT,
+      level_name TEXT NOT NULL,
+      site_slug TEXT,
+      city TEXT,
+      map_anchor TEXT,
+      hero_exhibit TEXT,
+      seed_version TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    -- 展厅资源分包：按画质档位拆分，按需下载，带版本与校验
+    CREATE TABLE IF NOT EXISTS hall_packages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hall_slug TEXT NOT NULL REFERENCES halls(slug) ON DELETE CASCADE,
+      quality TEXT NOT NULL,
+      quality_label TEXT,
+      url TEXT NOT NULL,
+      size_mb INTEGER NOT NULL DEFAULT 0,
+      hash TEXT,
+      features TEXT,
+      min_device_score INTEGER NOT NULL DEFAULT 0,
+      version TEXT,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_packages_hall ON hall_packages(hall_slug);
+
+    -- 展品点位：虚拟坐标 + 现实坐标 + 锚点 ID，统一一套坐标体系
+    CREATE TABLE IF NOT EXISTS hall_exhibits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hall_slug TEXT NOT NULL REFERENCES halls(slug) ON DELETE CASCADE,
+      slug TEXT NOT NULL,
+      name TEXT,
+      heritage_slug TEXT,
+      virtual_pos TEXT,
+      physical_pos TEXT,
+      anchor_id TEXT,
+      updated_at TEXT NOT NULL,
+      UNIQUE(hall_slug, slug)
+    );
+    CREATE INDEX IF NOT EXISTS idx_exhibits_hall ON hall_exhibits(hall_slug);
+    CREATE INDEX IF NOT EXISTS idx_exhibits_anchor ON hall_exhibits(hall_slug, anchor_id);
+
+    -- 游览模式与讲解脚本：配置在 APP 侧，UE 只接收指令
+    CREATE TABLE IF NOT EXISTS hall_tours (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hall_slug TEXT NOT NULL REFERENCES halls(slug) ON DELETE CASCADE,
+      mode TEXT NOT NULL,
+      name TEXT,
+      waypoints TEXT,
+      narration TEXT,
+      updated_at TEXT NOT NULL,
+      UNIQUE(hall_slug, mode)
+    );
+    CREATE INDEX IF NOT EXISTS idx_tours_hall ON hall_tours(hall_slug);
     """
 )
 
