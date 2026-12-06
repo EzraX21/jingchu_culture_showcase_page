@@ -7,12 +7,13 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, File, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Header, Query, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,6 +30,21 @@ class ApiError(Exception):
         self.status = status
         self.code = code
         self.message = message
+
+
+def require_admin(authorization: str | None = Header(default=None, alias="Authorization")) -> str:
+    """后台运维鉴权：Authorization: Bearer <ADMIN_TOKEN>。
+
+    使用常数时间比较避免计时攻击；未配置 ADMIN_TOKEN 时接口整体关闭。
+    """
+    if not config.ADMIN_ENABLED:
+        raise ApiError(503, "ADMIN_DISABLED", "未配置 ADMIN_TOKEN，资源更新接口未启用")
+    token = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not token or not hmac.compare_digest(token, config.ADMIN_TOKEN):
+        raise ApiError(401, "UNAUTHORIZED", "管理令牌无效")
+    return "admin"
 
 
 @asynccontextmanager
@@ -83,8 +99,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    # 最佳实践：* 与 credentials 不能同时开（浏览器会拒绝）。
+    # 未配置 CORS_ORIGINS 时放开来源但不带凭据；配置后用白名单并允许凭据。
+    allow_origins=config.CORS_ORIGINS or ["*"],
+    allow_credentials=bool(config.CORS_ORIGINS),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -322,6 +340,14 @@ class UeEventRequest(BaseModel):
     hallSlug: str | None = None
     anchorId: str | None = None
     language: Literal["zh", "en", "ja", "ko", "de"] = "zh"
+
+
+class PackagePublishRequest(BaseModel):
+    url: str = Field(min_length=8, description="资源包 http(s) 地址")
+    sizeMb: int = Field(gt=0, description="资源包体积（MB）")
+    hash: str = Field(min_length=8, description="校验值，如 sha256:...")
+    version: str | None = Field(default=None, description="版本号；留空自动 +1")
+    note: str = Field(default="", description="更新说明，写入审计")
 
 
 class BridgeCreateRequest(BaseModel):
@@ -1196,6 +1222,125 @@ def ue_event(payload: UeEventRequest) -> dict[str, Any]:
 def quality_tiers() -> dict[str, Any]:
     tiers = halls.quality_tiers()
     return {"total": len(tiers), "tiers": tiers}
+
+
+@app.get(
+    "/api/halls/{slug}/manifest",
+    tags=["展厅"],
+    summary="展厅资源清单（带 ETag，支持 If-None-Match 返回 304）",
+)
+def hall_manifest(
+    slug: str,
+    response: Response,
+    if_none_match: str | None = Header(default=None, alias="If-None-Match"),
+) -> Any:
+    hall = halls.get_hall(slug)
+    if not hall:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    payload = halls.manifest(hall)
+    etag = payload["etag"]
+    cache_headers = {"ETag": etag, "Cache-Control": "private, max-age=60"}
+    if if_none_match and if_none_match.strip() == etag:
+        return Response(status_code=304, headers=cache_headers)
+    for key, value in cache_headers.items():
+        response.headers[key] = value
+    return payload
+
+
+@app.get(
+    "/api/halls/{slug}/packages/{quality}/download",
+    tags=["展厅"],
+    summary="资源包短时效签名下载链接",
+)
+def hall_package_download(
+    slug: str,
+    quality: Literal["low", "medium", "high"],
+    ttl: int = Query(default=0, ge=0, le=3600, description="签名有效期秒数，0 用服务端默认"),
+) -> dict[str, Any]:
+    hall = halls.get_hall(slug)
+    if not hall:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    package = halls.package_for(hall, quality)
+    if not package:
+        raise ApiError(404, "PACKAGE_NOT_FOUND", "该画质档位没有资源包")
+    signed = halls.sign_package(package["url"], ttl=ttl or None)
+    return {
+        "hallSlug": slug,
+        "quality": quality,
+        "sizeMb": package["sizeMb"],
+        "hash": package["hash"],
+        "version": package["version"],
+        **signed,
+    }
+
+
+@app.get(
+    "/api/halls/{slug}/packages/{quality}/download/verify",
+    tags=["展厅"],
+    summary="校验签名下载链接是否有效",
+)
+def hall_package_verify(
+    slug: str,
+    quality: Literal["low", "medium", "high"],
+    url: str = Query(description="签名中的原始地址"),
+    exp: int = Query(description="过期时间戳"),
+    sig: str = Query(description="签名"),
+) -> dict[str, Any]:
+    return {
+        "hallSlug": slug,
+        "quality": quality,
+        "valid": halls.verify_signature(url, exp, sig),
+    }
+
+
+@app.post(
+    "/api/admin/halls/{slug}/packages/{quality}",
+    tags=["展厅"],
+    summary="发布新的资源包版本（需管理员令牌）",
+)
+def admin_publish_package(
+    slug: str,
+    quality: Literal["low", "medium", "high"],
+    payload: PackagePublishRequest,
+    actor: str = Depends(require_admin),
+) -> dict[str, Any]:
+    if halls.get_hall(slug) is None:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    invalid = halls.validate_package_url(payload.url)
+    if invalid:
+        raise ApiError(422, "INVALID_PACKAGE_URL", invalid)
+    try:
+        updated = halls.publish_package(
+            slug,
+            quality,
+            url=payload.url,
+            size_mb=payload.sizeMb,
+            digest=payload.hash,
+            version=payload.version,
+            actor=actor,
+            note=payload.note,
+        )
+    except KeyError:
+        raise ApiError(404, "PACKAGE_NOT_FOUND", "该画质档位没有资源包")
+    if updated is None:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return updated
+
+
+@app.get(
+    "/api/admin/halls/{slug}/packages",
+    tags=["展厅"],
+    summary="资源包更新历史（需管理员令牌）",
+)
+def admin_package_history(
+    slug: str,
+    limit: int = Query(default=20, ge=1, le=200),
+    actor: str = Depends(require_admin),
+) -> dict[str, Any]:
+    if halls.get_hall(slug) is None:
+        raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
+    return {"hallSlug": slug, "items": halls.package_history(slug, limit)}
+
 
 
 @app.get(

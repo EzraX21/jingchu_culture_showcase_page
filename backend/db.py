@@ -212,6 +212,22 @@ conn.executescript(
       UNIQUE(hall_slug, mode)
     );
     CREATE INDEX IF NOT EXISTS idx_tours_hall ON hall_tours(hall_slug);
+
+    -- 资源包更新审计：谁在什么时候把哪个包换成了哪个版本
+    CREATE TABLE IF NOT EXISTS hall_package_audit (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hall_slug TEXT NOT NULL,
+      quality TEXT NOT NULL,
+      from_version TEXT,
+      to_version TEXT NOT NULL,
+      url TEXT NOT NULL,
+      size_mb INTEGER NOT NULL,
+      hash TEXT NOT NULL,
+      actor TEXT,
+      note TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_package_audit_hall ON hall_package_audit(hall_slug, created_at);
     """
 )
 

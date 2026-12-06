@@ -406,6 +406,28 @@ export interface SpiritRouteStep {
   physical: { target: HallExhibit['physical']; anchorId: string; navigation: string; note: string }
 }
 
+
+export interface PackageDownload {
+  hallSlug: string
+  quality: 'low' | 'medium' | 'high'
+  sizeMb: number
+  hash: string
+  version: string
+  url: string
+  expiresAt: number
+  ttl: number
+  signature: string
+  ephemeralKey: boolean
+}
+
+export interface HallManifest {
+  hallSlug: string
+  levelName: string
+  seedVersion: string
+  etag: string
+  packages: { quality: 'low' | 'medium' | 'high'; url: string; sizeMb: number; hash: string; version: string }[]
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}${path}`, init)
   const payload = await response.json().catch(() => null)
@@ -521,6 +543,17 @@ export const api = {
     if (params.quality) query.set('quality', params.quality)
     if (params.mode) query.set('mode', params.mode)
     return request<SessionConfig>(`/halls/${encodeURIComponent(slug)}/session?${query}`)
+  },
+
+
+  hallManifest: (slug: string) => request<HallManifest>(`/halls/${encodeURIComponent(slug)}/manifest`),
+
+  hallPackageDownload: (slug: string, quality: string) =>
+    request<PackageDownload>(`/halls/${encodeURIComponent(slug)}/packages/${quality}/download`),
+
+  hallPackageVerify: (slug: string, quality: string, params: { url: string; exp: number; sig: string }) => {
+    const query = new URLSearchParams({ url: params.url, exp: String(params.exp), sig: params.sig })
+    return request<{ valid: boolean }>(`/halls/${encodeURIComponent(slug)}/packages/${quality}/download/verify?${query}`)
   },
 
   hallCoordinates: (slug: string) => request<{ hallSlug: string; levelName: string; mapAnchor: Record<string, number>; points: CoordinatePoint[] }>(`/halls/${encodeURIComponent(slug)}/coordinates`),

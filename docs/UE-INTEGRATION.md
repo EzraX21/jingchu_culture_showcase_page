@@ -233,6 +233,9 @@ UE 侧在关卡里为每个展品放一个 `TargetPoint`，Actor Tag 设为对�
 | --- | --- | --- |
 | GET | `/api/halls` | 展厅清单 |
 | GET | `/api/halls/{slug}` | 分包、展品、游览模式 |
+| GET | `/api/halls/{slug}/manifest` | 资源清单（带 ETag，可 304） |
+| GET | `/api/halls/{slug}/packages/{quality}/download` | 短时效签名下载链接 |
+| GET | `/api/halls/{slug}/packages/{quality}/download/verify` | 校验签名链接 |
 | GET | `/api/halls/{slug}/session` | 下发 UE 的会话配置 |
 | GET | `/api/halls/{slug}/coordinates` | 虚拟 ↔ 现实坐标映射 |
 | GET | `/api/halls/{slug}/spirit-route` | 精灵导览路线（双端分离） |
@@ -245,6 +248,8 @@ UE 侧在关卡里为每个展品放一个 `TargetPoint`，Actor Tag 设为对�
 | POST | `/api/bridge/sessions/{id}/events` | UE → APP 事件 |
 | GET | `/api/bridge/sessions/{id}/events` | APP 拉取事件 |
 | WS | `/api/bridge/ws/{id}` | 实时双向通道（command / event） |
+| POST | `/api/admin/halls/{slug}/packages/{quality}` | 发布新资源包（需 Bearer 令牌） |
+| GET | `/api/admin/halls/{slug}/packages` | 资源包更新审计历史（需令牌） |
 
 ---
 
@@ -258,3 +263,98 @@ UE 侧在关卡里为每个展品放一个 `TargetPoint`，Actor Tag 设为对�
 - [ ] 讲解文案从 APP 拉取，UE 内无硬编码中文
 - [ ] 低档关闭 Lumen / Nanite，分辨率缩放生效
 - [ ] 点位只认 `anchorId`，虚拟与实体两套导航分离
+
+
+---
+
+## 10. 资源分发与运维（最佳实践）
+
+### 10.1 签名下载链接
+
+清单与详情里只出现**稳定的原始地址**；真正下载前调用：
+
+```
+GET /api/halls/{slug}/packages/{quality}/download
+```
+
+返回：
+
+```json
+{
+  "url": "https://cdn.../high.pak?exp=1790000000&sig=xxx",
+  "expiresAt": 1790000000,
+  "ttl": 300,
+  "signature": "xxx",
+  "sizeMb": 1820,
+  "hash": "sha256:...",
+  "ephemeralKey": false
+}
+```
+
+- 签名算法：`HMAC-SHA256(PACKAGE_SIGNING_KEY, "<url>|<exp>")`，Base64URL
+- 默认有效期 `PACKAGE_URL_TTL_SECONDS=300`
+- CDN 侧按同样规则校验 `exp` 与 `sig`；过期或篡改即拒绝
+- `ephemeralKey: true` 表示服务端未配置 `PACKAGE_SIGNING_KEY`，用了进程内临时密钥（仅开发用）
+
+CDN 校验伪代码：
+
+```
+expected = base64url(hmac_sha256(secret, url + "|" + exp))
+allow  = now < exp and constant_time_equal(expected, sig)
+```
+
+### 10.2 清单缓存（ETag）
+
+```
+GET /api/halls/{slug}/manifest
+→ 200 + ETag: W/"<sha256 前 32 位>" + Cache-Control: private, max-age=60
+
+GET .../manifest  If-None-Match: W/"..."
+→ 304 Not Modified（清单未变，省流量）
+```
+
+ETag 由规范化 JSON 计算，包没变就不变；发布新包后自动变化。
+
+### 10.3 OTA 资源更新（不发新版 APP）
+
+```
+POST /api/admin/halls/{slug}/packages/{quality}
+Authorization: Bearer <ADMIN_TOKEN>
+{
+  "url": "https://cdn.../medium-v4.pak",
+  "sizeMb": 800,
+  "hash": "sha256:medium-v4",
+  "version": "2026-12-07.1",   // 可省略，自动 +1
+  "note": "修复编钟展厅贴图"
+}
+```
+
+约束：
+
+- **未配置 `ADMIN_TOKEN` 时接口返回 503**，不会以匿名方式开放写权限
+- 令牌用 `hmac.compare_digest` 常数时间比较，防计时攻击
+- `url` 只接受 `http(s)`，拒绝 `javascript:` / `file:` 等
+- 每次更新写入 `hall_package_audit`（谁、何时、从哪个版本到哪个版本）
+- 更新后清单 ETag 变化，客户端下次拉取即拿到新包地址
+
+```
+GET /api/admin/halls/{slug}/packages?limit=20
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
+### 10.4 桥会话约束
+
+- 会话默认 TTL `BRIDGE_SESSION_TTL_SECONDS=1800`，无活动自动回收
+- 会话总数上限 `BRIDGE_MAX_SESSIONS=500`，超出淘汰最久未活跃
+- 下行指令支持 `clientId` 幂等：重试不会重复执行
+- 指令/事件队列各上限 200 条，防止异常刷屏撑爆内存
+
+### 10.5 环境变量
+
+| 变量 | 说明 | 必填 |
+| --- | --- | --- |
+| `ADMIN_TOKEN` | 后台运维令牌；未配置则写接口关闭 | 生产必填 |
+| `PACKAGE_SIGNING_KEY` | 资源包签名密钥 | 生产必填 |
+| `PACKAGE_URL_TTL_SECONDS` | 签名有效期，默认 300 | 否 |
+| `BRIDGE_SESSION_TTL_SECONDS` | 桥会话 TTL，默认 1800 | 否 |
+| `BRIDGE_MAX_SESSIONS` | 桥会话上限，默认 500 | 否 |

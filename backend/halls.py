@@ -13,13 +13,18 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
-from . import db
+from . import config, db
 
 SEED_DIR = Path(__file__).resolve().parent / "seed"
 SEED_VERSION = "2026-12-06.1"
@@ -298,6 +303,8 @@ def build_session_config(
     if chosen is None:
         chosen = pick_package(hall, device_score=device_score)
     tour = next((t for t in hall.get("tours", []) if t["mode"] == mode), None)
+    # 最佳实践：会话只下发短时效签名链接，不暴露长期可用的裸链
+    signed = sign_package(chosen["url"]) if chosen else None
     return {
         "protocol": "jingchu.ue.bridge/1",
         "sessionId": "ue-" + uuid.uuid4().hex[:12],
@@ -306,9 +313,11 @@ def build_session_config(
         "language": language,
         "quality": chosen["quality"] if chosen else "low",
         "package": {
-            "url": chosen["url"],
+            "url": signed["url"],
             "sizeMb": chosen["sizeMb"],
             "hash": chosen["hash"],
+            "version": chosen["version"],
+            "expiresAt": signed["expiresAt"],
         }
         if chosen
         else None,
@@ -437,3 +446,173 @@ def coordinate_map(hall_slug: str) -> dict[str, Any] | None:
             for e in hall["exhibits"]
         ],
     }
+
+
+# --------------------------------------------------------------------------- 资源清单（ETag 缓存）
+
+_MANIFEST_FIELDS = ("quality", "url", "sizeMb", "hash", "version")
+
+
+def _canonical_manifest(hall: dict[str, Any]) -> dict[str, Any]:
+    """清单的稳定表示：只含分发需要的字段，顺序固定，便于计算 ETag。"""
+    packages = sorted(hall.get("packages", []), key=lambda p: QUALITY_ORDER.index(p["quality"]))
+    return {
+        "hallSlug": hall["slug"],
+        "levelName": hall["levelName"],
+        "seedVersion": hall["seedVersion"],
+        "packages": [{field: p[field] for field in _MANIFEST_FIELDS} for p in packages],
+    }
+
+
+def manifest(hall: dict[str, Any]) -> dict[str, Any]:
+    """展厅资源清单 + 强 ETag。
+
+    ETag 由规范化 JSON 的 sha256 得出，包内容不变则 ETag 不变，
+    客户端可用 If-None-Match 拿 304，避免重复传输清单。
+    """
+    payload = _canonical_manifest(hall)
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    etag = 'W/"' + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32] + '"'
+    return {**payload, "etag": etag}
+
+
+# --------------------------------------------------------------------------- 签名下载链接
+
+
+def _sign(url: str, expires_at: int) -> str:
+    message = f"{url}|{expires_at}".encode("utf-8")
+    digest = hmac.new(config.PACKAGE_SIGNING_KEY.encode("utf-8"), message, hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+
+def sign_package(url: str, *, ttl: int | None = None) -> dict[str, Any]:
+    """为资源包生成短时效签名 URL。
+
+    最佳实践：清单里只放稳定的原始地址，真正下载用短时效签名链接，
+    既可防止裸链被长期盗用，也便于吊销与灰度。
+    """
+    ttl = int(ttl if ttl is not None else config.PACKAGE_URL_TTL)
+    expires_at = int(time.time()) + ttl
+    signature = _sign(url, expires_at)
+    separator = "&" if "?" in url else "?"
+    return {
+        "url": f"{url}{separator}exp={expires_at}&sig={signature}",
+        "expiresAt": expires_at,
+        "ttl": ttl,
+        "signature": signature,
+        "ephemeralKey": config.PACKAGE_SIGNING_EPHEMERAL,
+    }
+
+
+def verify_signature(url: str, expires_at: Any, signature: str) -> bool:
+    """校验签名链接是否有效（未过期且签名匹配）。"""
+    if not url or not signature:
+        return False
+    try:
+        expires = int(expires_at)
+    except (TypeError, ValueError):
+        return False
+    if expires < int(time.time()):
+        return False
+    expected = _sign(url, expires)
+    return hmac.compare_digest(expected, str(signature))
+
+
+def package_for(hall: dict[str, Any], quality: str) -> dict[str, Any] | None:
+    return next((p for p in hall.get("packages", []) if p["quality"] == quality), None)
+
+
+# --------------------------------------------------------------------------- OTA 资源更新（带审计）
+
+
+def _bump_version(version: str) -> str:
+    """把末尾序号 +1，如 2026-12-06.1 -> 2026-12-06.2。"""
+    head, _, tail = version.rpartition(".")
+    if not head:
+        return version + ".1"
+    try:
+        return f"{head}.{int(tail) + 1}"
+    except ValueError:
+        return version + ".1"
+
+
+def validate_package_url(url: str) -> str | None:
+    """只接受 http(s) 绝对地址，避免注入 javascript: / file: 等。"""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return "资源地址必须是 http(s) 绝对地址"
+    return None
+
+
+def publish_package(
+    hall_slug: str,
+    quality: str,
+    *,
+    url: str,
+    size_mb: int,
+    digest: str,
+    version: str | None = None,
+    actor: str = "",
+    note: str = "",
+) -> dict[str, Any] | None:
+    """发布新的资源包版本：只替换对应档位，无需发新版 APP（问题 5）。
+
+    返回更新后的资源包；展厅不存在返回 None，档位不存在抛 KeyError。
+    """
+    hall = get_hall(hall_slug)
+    if hall is None:
+        return None
+    current = package_for(hall, quality)
+    if current is None:
+        raise KeyError(quality)
+
+    new_version = (version or "").strip() or _bump_version(current["version"] or "0")
+    now = _now()
+    with db._lock, db.conn:
+        db.conn.execute(
+            """
+            UPDATE hall_packages
+               SET url = ?, size_mb = ?, hash = ?, version = ?, updated_at = ?
+             WHERE hall_slug = ? AND quality = ?
+            """,
+            (url, int(size_mb), digest, new_version, now, hall_slug, quality),
+        )
+        db.conn.execute(
+            """
+            INSERT INTO hall_package_audit
+              (hall_slug, quality, from_version, to_version, url, size_mb, hash, actor, note, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (hall_slug, quality, current["version"], new_version, url, int(size_mb), digest, actor, note, now),
+        )
+
+    updated = get_hall(hall_slug)
+    return package_for(updated, quality) if updated else None
+
+
+def package_history(hall_slug: str, limit: int = 20) -> list[dict[str, Any]]:
+    rows = db.conn.execute(
+        """
+        SELECT * FROM hall_package_audit
+         WHERE hall_slug = ?
+         ORDER BY id DESC
+         LIMIT ?
+        """,
+        (hall_slug, max(1, min(int(limit), 200))),
+    ).fetchall()
+    return [
+        {
+            "id": row["id"],
+            "hallSlug": row["hall_slug"],
+            "quality": row["quality"],
+            "fromVersion": row["from_version"],
+            "toVersion": row["to_version"],
+            "url": row["url"],
+            "sizeMb": row["size_mb"],
+            "hash": row["hash"],
+            "actor": row["actor"],
+            "note": row["note"],
+            "createdAt": row["created_at"],
+        }
+        for row in rows
+    ]

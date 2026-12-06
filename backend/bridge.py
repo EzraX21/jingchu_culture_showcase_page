@@ -5,7 +5,13 @@ UE 以嵌入式方式运行（Pixel Streaming 或原生插件），与 APP 之�
 
 - 下行 command：APP 下发语言、画质、游览模式、跳转展品、开关精灵等
 - 上行 event：UE 回传展品点击（anchorId）、精灵位置、就绪、心跳
-- 两端各自轮询即可解耦，UE 掉线不阻塞 APP，APP 重启不丢 UE 状态（进程内缓存）
+- 两端各自轮询即可解耦，UE 掉线不阻塞 APP
+
+工程约束（最佳实践）：
+- 会话有 TTL，长时间无心跳自动回收，避免内存泄漏
+- 会话总数有上限，超出时淘汰最久未活跃的会话
+- 下行指令支持 clientId 幂等，重试不会重复执行
+- 事件队列有上限，防止 UE 异常刷屏撑爆内存
 
 协议版本：jingchu.ue.bridge/1
 """
@@ -14,18 +20,40 @@ from __future__ import annotations
 
 import threading
 import time
-import uuid
 from typing import Any
 
-from . import halls
+from . import config, halls
 
 _LOCK = threading.RLock()
 _SESSIONS: dict[str, dict[str, Any]] = {}
 _MAX_EVENTS = 200
+_MAX_COMMANDS = 200
+_MAX_IDEMPOTENCY = 200
 
 
 def _now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _purge_expired() -> None:
+    """回收过期会话（调用方需持有 _LOCK）。"""
+    now = time.time()
+    for session_id in [sid for sid, session in _SESSIONS.items() if session["expiresAt"] < now]:
+        _SESSIONS.pop(session_id, None)
+
+
+def _evict_oldest() -> None:
+    """超出容量时淘汰最久未活跃的会话（调用方需持有 _LOCK）。"""
+    while len(_SESSIONS) >= config.BRIDGE_MAX_SESSIONS:
+        oldest = min(_SESSIONS.values(), key=lambda session: session["lastSeenEpoch"])
+        _SESSIONS.pop(oldest["sessionId"], None)
+
+
+def _touch(session: dict[str, Any]) -> None:
+    now = time.time()
+    session["lastSeenEpoch"] = now
+    session["expiresAt"] = now + config.BRIDGE_SESSION_TTL
+    session["lastSeen"] = _now_iso()
 
 
 def create_session(
@@ -39,31 +67,44 @@ def create_session(
     hall = halls.get_hall(hall_slug)
     if not hall:
         raise KeyError(hall_slug)
-    config = halls.build_session_config(
+    config_payload = halls.build_session_config(
         hall, language=language, quality=quality, device_score=device_score, mode=mode
     )
-    session_id = config["sessionId"]
+    session_id = config_payload["sessionId"]
+    now = time.time()
     with _LOCK:
+        _purge_expired()
+        _evict_oldest()
         _SESSIONS[session_id] = {
             "sessionId": session_id,
             "hallSlug": hall_slug,
-            "config": config,
+            "config": config_payload,
             "commands": [],
             "events": [],
+            "processed": {},
             "seq": 0,
             "createdAt": _now_iso(),
             "lastSeen": _now_iso(),
+            "lastSeenEpoch": now,
+            "expiresAt": now + config.BRIDGE_SESSION_TTL,
         }
-    return _SESSIONS[session_id]
+        return _SESSIONS[session_id]
 
 
 def get_session(session_id: str) -> dict[str, Any] | None:
     with _LOCK:
-        return _SESSIONS.get(session_id)
+        session = _SESSIONS.get(session_id)
+        if session is None:
+            return None
+        if session["expiresAt"] < time.time():
+            _SESSIONS.pop(session_id, None)
+            return None
+        return session
 
 
 def list_sessions() -> list[dict[str, Any]]:
     with _LOCK:
+        _purge_expired()
         return list(_SESSIONS.values())
 
 
@@ -76,6 +117,7 @@ def send_command(session_id: str, command: dict[str, Any]) -> dict[str, Any]:
     """APP -> UE 下行指令。
 
     支持：set.language / set.mode / set.quality / focus.exhibit / spirit.toggle
+    若带 clientId，重复提交会直接返回首次结果（幂等）。
     """
     with _LOCK:
         session = _SESSIONS.get(session_id)
@@ -83,24 +125,35 @@ def send_command(session_id: str, command: dict[str, Any]) -> dict[str, Any]:
             raise KeyError(session_id)
         kind = str(command.get("type") or "").strip()
         payload = dict(command.get("payload") or {})
-        config = session["config"]
+        client_id = command.get("clientId")
+        if client_id:
+            cached = session["processed"].get(str(client_id))
+            if cached is not None:
+                return cached
+
+        config_payload = session["config"]
 
         # 把配置变更同步写回会话配置，保证 UE 重新拉取时是最新状态
         if kind == "set.language" and payload.get("language"):
-            config["language"] = payload["language"]
+            config_payload["language"] = payload["language"]
         elif kind == "set.mode" and payload.get("mode"):
-            config["mode"] = payload["mode"]
-            tour = next((t for t in halls.get_hall(session["hallSlug"])["tours"] if t["mode"] == payload["mode"]), None)
-            config["tour"] = tour
+            config_payload["mode"] = payload["mode"]
+            hall = halls.get_hall(session["hallSlug"])
+            config_payload["tour"] = next(
+                (t for t in (hall["tours"] if hall else []) if t["mode"] == payload["mode"]), None
+            )
         elif kind == "set.quality" and payload.get("quality"):
             hall = halls.get_hall(session["hallSlug"])
-            package = next((p for p in hall["packages"] if p["quality"] == payload["quality"]), None)
+            package = halls.package_for(hall, payload["quality"]) if hall else None
             if package:
-                config["quality"] = payload["quality"]
-                config["package"] = {
-                    "url": package["url"],
+                signed = halls.sign_package(package["url"])
+                config_payload["quality"] = payload["quality"]
+                config_payload["package"] = {
+                    "url": signed["url"],
                     "sizeMb": package["sizeMb"],
                     "hash": package["hash"],
+                    "version": package["version"],
+                    "expiresAt": signed["expiresAt"],
                 }
 
         session["seq"] += 1
@@ -111,7 +164,17 @@ def send_command(session_id: str, command: dict[str, Any]) -> dict[str, Any]:
             "at": _now_iso(),
         }
         session["commands"].append(record)
-        session["lastSeen"] = _now_iso()
+        if len(session["commands"]) > _MAX_COMMANDS:
+            del session["commands"][: len(session["commands"]) - _MAX_COMMANDS]
+
+        if client_id:
+            session["processed"][str(client_id)] = record
+            if len(session["processed"]) > _MAX_IDEMPOTENCY:
+                # 简单淘汰最早写入的键
+                for stale in list(session["processed"])[: len(session["processed"]) - _MAX_IDEMPOTENCY]:
+                    session["processed"].pop(stale, None)
+
+        _touch(session)
         return record
 
 
@@ -131,7 +194,7 @@ def post_event(session_id: str, event: dict[str, Any]) -> dict[str, Any]:
         session["events"].append(record)
         if len(session["events"]) > _MAX_EVENTS:
             del session["events"][: len(session["events"]) - _MAX_EVENTS]
-        session["lastSeen"] = _now_iso()
+        _touch(session)
         return record
 
 
@@ -140,6 +203,7 @@ def poll_commands(session_id: str, after: int = 0) -> list[dict[str, Any]]:
         session = _SESSIONS.get(session_id)
         if session is None:
             raise KeyError(session_id)
+        _touch(session)
         return [c for c in session["commands"] if c["seq"] > after]
 
 
@@ -148,6 +212,7 @@ def poll_events(session_id: str, after: int = 0) -> list[dict[str, Any]]:
         session = _SESSIONS.get(session_id)
         if session is None:
             raise KeyError(session_id)
+        _touch(session)
         return [e for e in session["events"] if e["seq"] > after]
 
 
@@ -156,6 +221,9 @@ def snapshot(session_id: str) -> dict[str, Any] | None:
         session = _SESSIONS.get(session_id)
         if session is None:
             return None
+        if session["expiresAt"] < time.time():
+            _SESSIONS.pop(session_id, None)
+            return None
         return {
             "sessionId": session["sessionId"],
             "hallSlug": session["hallSlug"],
@@ -163,6 +231,8 @@ def snapshot(session_id: str) -> dict[str, Any] | None:
             "seq": session["seq"],
             "createdAt": session["createdAt"],
             "lastSeen": session["lastSeen"],
+            "expiresAt": session["expiresAt"],
+            "ttlSeconds": config.BRIDGE_SESSION_TTL,
             "commandCount": len(session["commands"]),
             "eventCount": len(session["events"]),
         }

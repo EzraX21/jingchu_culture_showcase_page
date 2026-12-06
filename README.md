@@ -144,6 +144,10 @@ pip install -r backend/requirements-dev.txt
 | `ASR_BASE_URL` / `ASR_API_KEY` / `ASR_MODEL` | 语音转写（如硅基流动 SenseVoice、Groq whisper）。未配置时视频走内置字幕轨抽取 |
 | `UE_STREAM_URL` / `UE_STREAM_NAME` / `UE_APP_PATH` / `UE_API_KEY` | 虚幻引擎渲染接入。UE 通过 Pixel Streaming 以服务形式运行，后端探测存活并向前端提供接入信息，前端据此把 3D 展示切换为虚幻引擎渲染。未配置或不可达时回退原有渲染 |
 | `UPLOAD_MAX_MB` / `VIDEO_MAX_MB` | 上传大小上限 |
+| `ADMIN_TOKEN` | 后台运维令牌；未配置时资源包更新接口返回 503 |
+| `PACKAGE_SIGNING_KEY` | 资源包签名密钥（HMAC-SHA256）；未配置时用进程内临时密钥（仅开发） |
+| `PACKAGE_URL_TTL_SECONDS` | 签名下载链接有效期，默认 300 秒 |
+| `BRIDGE_SESSION_TTL_SECONDS` / `BRIDGE_MAX_SESSIONS` | 桥会话 TTL 与并发上限 |
 
 ## 主要 API
 
@@ -169,6 +173,24 @@ pip install -r backend/requirements-dev.txt
 | GET | `/api/chapters` | 章节归档（category / materialId） |
 | POST | `/api/ask` | 基于已入库资料 + 名录 + 坐标的问答（带引用、置信度与拒答） |
 | GET | `/api/ask/history` | 最近问答记录 |
+| GET | `/api/halls` | UE 展厅清单（按需下载） |
+| GET | `/api/halls/{slug}` | 展厅详情：分包、展品、游览模式 |
+| GET | `/api/halls/{slug}/manifest` | 资源清单（ETag，支持 304） |
+| GET | `/api/halls/{slug}/session` | 下发 UE 的会话配置（选包 + 模式 + 锚点） |
+| GET | `/api/halls/{slug}/packages/{quality}/download` | 短时效签名下载链接 |
+| GET | `/api/halls/{slug}/coordinates` | 虚拟 ↔ 现实坐标映射 |
+| GET | `/api/halls/{slug}/spirit-route` | 精灵导览路线（虚拟/实体分离） |
+| GET | `/api/quality/tiers` | 画质分级表（Lumen/Nanite/帧率） |
+| POST | `/api/bridge/sessions` | 建 APP↔UE 桥会话 |
+| GET | `/api/bridge/sessions/{id}` | 桥会话快照（含 TTL） |
+| DELETE | `/api/bridge/sessions/{id}` | 关闭桥会话 |
+| POST | `/api/bridge/sessions/{id}/commands` | APP → UE 指令（支持 clientId 幂等） |
+| GET | `/api/bridge/sessions/{id}/commands` | UE 拉取指令 |
+| POST | `/api/bridge/sessions/{id}/events` | UE → APP 事件（补齐 APP 侧文案） |
+| GET | `/api/bridge/sessions/{id}/events` | APP 拉取事件 |
+| WS | `/api/bridge/ws/{id}` | 实时双向通道 |
+| POST | `/api/admin/halls/{slug}/packages/{quality}` | 发布资源包（需 `ADMIN_TOKEN`） |
+| GET | `/api/admin/halls/{slug}/packages` | 资源包更新审计（需 `ADMIN_TOKEN`） |
 
 
 ## 路线图与对标

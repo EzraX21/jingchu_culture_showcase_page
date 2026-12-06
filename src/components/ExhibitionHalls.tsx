@@ -56,6 +56,8 @@ const UI = {
     noDetail: '该展品暂无关联资料',
     downloadingToast: '正在下载',
     doneToast: '资源包已下载',
+    downloadFailed: '获取签名下载链接失败',
+    signed: '签名链接',
     bridgeOn: '桥会话已建立',
     bridgeOff: '桥会话已关闭',
     error: '加载失败，请确认后端已启动',
@@ -100,6 +102,8 @@ const UI = {
     noDetail: 'No linked archive for this exhibit',
     downloadingToast: 'Downloading',
     doneToast: 'Package downloaded',
+    downloadFailed: 'Could not get a signed download link',
+    signed: 'Signed link',
     bridgeOn: 'Bridge session ready',
     bridgeOff: 'Bridge session closed',
     error: 'Failed to load. Check the backend is running.',
@@ -159,6 +163,7 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
   const [qualityPinned, setQualityPinned] = useState(false)
 
   const [downloaded, setDownloaded] = useState<Record<string, string>>({})
+  const [signedLink, setSignedLink] = useState<{ expiresAt: number; signature: string } | null>(null)
   const [progress, setProgress] = useState<Record<string, number>>({})
   const timersRef = useRef<Record<string, number>>({})
 
@@ -199,6 +204,7 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
     let cancelled = false
     setDetail(null)
     setSession(null)
+    setSignedLink(null)
     setFocusedAnchor('')
     setFocusedExhibit(null)
     Promise.all([
@@ -234,10 +240,21 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
   const isDownloaded = Boolean(downloadKey && downloaded[downloadKey])
   const downloading = downloadKey ? progress[downloadKey] : undefined
 
-  const startDownload = useCallback(() => {
+  const startDownload = useCallback(async () => {
     if (!detail || !currentPackage || !downloadKey) return
     if (downloaded[downloadKey] || progress[downloadKey] !== undefined) return
-    const total = currentPackage.sizeMb
+
+    // 最佳实践：先向服务端申请短时效签名链接，再交给平台下载器
+    let signed: Awaited<ReturnType<typeof api.hallPackageDownload>>
+    try {
+      signed = await api.hallPackageDownload(detail.slug, currentPackage.quality)
+    } catch {
+      onToast(t.downloadFailed)
+      return
+    }
+    setSignedLink({ expiresAt: signed.expiresAt, signature: signed.signature })
+
+    const total = signed.sizeMb
     const steps = 40
     let step = 0
     setProgress((prev) => ({ ...prev, [downloadKey]: 0 }))
@@ -262,7 +279,7 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
       }
     }, 60)
     timersRef.current[downloadKey] = timer
-  }, [detail, currentPackage, downloadKey, downloaded, progress, onToast, t.doneToast])
+  }, [detail, currentPackage, downloadKey, downloaded, progress, onToast, t.doneToast, t.downloadFailed])
 
   // 进入展厅：建桥会话（问题 2）
   const enterHall = useCallback(async () => {
@@ -287,6 +304,7 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
     if (!session) return
     try { await api.bridgeDrop(session.sessionId) } catch { /* 会话可能已过期 */ }
     setSession(null)
+    setSignedLink(null)
     setFocusedAnchor('')
     setFocusedExhibit(null)
     onToast(t.bridgeOff)
@@ -301,6 +319,7 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
   const switchQuality = useCallback(async (next: QualityTier['id']) => {
     setQuality(next)
     setQualityPinned(true)
+    setSignedLink(null)
     if (!session) return
     try { await api.bridgeCommand(session.sessionId, { type: 'set.quality', payload: { quality: next } }) } catch { /* 忽略 */ }
   }, [session])
@@ -423,9 +442,14 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
                   <small>{Math.round(downloading * 100)}%</small>
                 </span>
               ) : (
-                <button className="hall-download-btn" onClick={startDownload}>
+                <button className="hall-download-btn" onClick={() => void startDownload()}>
                   <CloudDownload size={14} />{t.download} · {formatSize(currentPackage.sizeMb)}
                 </button>
+              )}
+              {signedLink && (
+                <small className="hall-signed-note">
+                  {t.signed} · {new Date(signedLink.expiresAt * 1000).toLocaleTimeString()}
+                </small>
               )}
             </div>
           )}

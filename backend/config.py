@@ -76,6 +76,29 @@ UE = {
 
 UE_CONFIGURED = bool(UE["stream_url"])
 
+# --------------------------------------------------------------------------- 资源分发与运维
+# 生产环境务必通过 .env 显式配置；未配置时后台接口关闭、签名使用进程内临时密钥。
+
+# 允许跨域的前端来源（逗号分隔）。留空表示放开所有来源但不允许携带凭据。
+CORS_ORIGINS = [o.strip() for o in (os.getenv("CORS_ORIGINS") or "").split(",") if o.strip()]
+
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN") or ""
+PACKAGE_SIGNING_KEY = os.getenv("PACKAGE_SIGNING_KEY") or ""
+PACKAGE_URL_TTL = int(_num(os.getenv("PACKAGE_URL_TTL_SECONDS"), 300))
+BRIDGE_SESSION_TTL = int(_num(os.getenv("BRIDGE_SESSION_TTL_SECONDS"), 1800))
+BRIDGE_MAX_SESSIONS = int(_num(os.getenv("BRIDGE_MAX_SESSIONS"), 500))
+
+ADMIN_ENABLED = bool(ADMIN_TOKEN)
+
+if not PACKAGE_SIGNING_KEY:
+    # 开发环境回退：进程内随机密钥，重启后旧签名失效（生产必须显式配置）
+    import secrets as _secrets
+
+    PACKAGE_SIGNING_KEY = _secrets.token_urlsafe(32)
+    PACKAGE_SIGNING_EPHEMERAL = True
+else:
+    PACKAGE_SIGNING_EPHEMERAL = False
+
 ALLOWED_EXTENSIONS = {
     ".docx",
     ".doc",

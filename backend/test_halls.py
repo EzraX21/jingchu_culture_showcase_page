@@ -287,3 +287,213 @@ def test_bridge_websocket_unknown_session_rejected(client):
     with pytest.raises(Exception):
         with client.websocket_connect("/api/bridge/ws/ue-nope") as ws:
             ws.receive_json()
+
+
+# ---------------------------------------------------------------- 清单 ETag / 签名下载
+
+
+def test_manifest_etag_and_304(client):
+    first = client.get("/api/halls/hall-bronze/manifest")
+    assert first.status_code == 200
+    etag = first.headers["ETag"]
+    assert etag.startswith('W/"')
+    body = first.json()
+    assert body["hallSlug"] == "hall-bronze"
+    assert body["etag"] == etag
+    assert {p["quality"] for p in body["packages"]} == {"low", "medium", "high"}
+    # 清单不含签名参数，保持稳定
+    assert all("exp=" not in p["url"] and "sig=" not in p["url"] for p in body["packages"])
+
+    again = client.get("/api/halls/hall-bronze/manifest", headers={"If-None-Match": etag})
+    assert again.status_code == 304
+
+
+def test_manifest_unknown_hall(client):
+    assert client.get("/api/halls/nope/manifest").status_code == 404
+
+
+def test_signed_download_and_verify(client):
+    signed = client.get("/api/halls/hall-bronze/packages/high/download").json()
+    assert signed["expiresAt"] > 0 and signed["ttl"] > 0
+    assert "exp=" in signed["url"] and "sig=" in signed["url"]
+    assert signed["sizeMb"] > 0 and signed["hash"]
+
+    verify = client.get(
+        "/api/halls/hall-bronze/packages/high/download/verify",
+        params={"url": "https://cdn.example.com/ue/halls/bronze/high.pak",
+                "exp": signed["expiresAt"], "sig": signed["signature"]},
+    )
+    assert verify.status_code == 200
+    assert verify.json()["valid"] is True
+
+
+def test_signed_download_rejects_tampering(client):
+    signed = client.get("/api/halls/hall-lacquer/packages/medium/download").json()
+    tampered = client.get(
+        "/api/halls/hall-lacquer/packages/medium/download/verify",
+        params={"url": "https://evil.example.com/x.pak",
+                "exp": signed["expiresAt"], "sig": signed["signature"]},
+    ).json()
+    assert tampered["valid"] is False
+
+
+def test_signed_download_expiry(client):
+    from backend import halls
+
+    past = int(__import__("time").time()) - 10
+    sig = halls._sign("https://cdn.example.com/x.pak", past)
+    result = client.get(
+        "/api/halls/hall-bronze/packages/low/download/verify",
+        params={"url": "https://cdn.example.com/x.pak", "exp": past, "sig": sig},
+    ).json()
+    assert result["valid"] is False
+
+
+def test_session_package_url_is_signed(client):
+    cfg = client.get("/api/halls/hall-bronze/session").json()
+    assert "exp=" in cfg["package"]["url"] and "sig=" in cfg["package"]["url"]
+    assert cfg["package"]["expiresAt"] > 0
+
+
+def test_download_unknown_quality_rejected(client):
+    assert client.get("/api/halls/hall-bronze/packages/ultra/download").status_code == 422
+
+
+# ---------------------------------------------------------------- 后台 OTA 更新（鉴权 + 审计）
+
+
+@pytest.fixture()
+def admin_env(monkeypatch):
+    from backend import config
+
+    monkeypatch.setattr(config, "ADMIN_TOKEN", "test-admin-token")
+    monkeypatch.setattr(config, "ADMIN_ENABLED", True)
+    return {"Authorization": "Bearer test-admin-token"}
+
+
+def _snapshot_package(client, hall_slug, quality):
+    hall = client.get(f"/api/halls/{hall_slug}").json()
+    return next(p for p in hall["packages"] if p["quality"] == quality)
+
+
+def test_admin_requires_token(client, admin_env):
+    # 无令牌
+    resp = client.post(
+        "/api/admin/halls/hall-bronze/packages/low",
+        json={"url": "https://cdn.example.com/a.pak", "sizeMb": 10, "hash": "sha256:abcdef123456"},
+    )
+    assert resp.status_code == 401
+    # 错误令牌
+    resp = client.post(
+        "/api/admin/halls/hall-bronze/packages/low",
+        json={"url": "https://cdn.example.com/a.pak", "sizeMb": 10, "hash": "sha256:abcdef123456"},
+        headers={"Authorization": "Bearer wrong"},
+    )
+    assert resp.status_code == 401
+
+
+def test_admin_disabled_returns_503(client, monkeypatch):
+    from backend import config
+
+    monkeypatch.setattr(config, "ADMIN_ENABLED", False)
+    resp = client.post(
+        "/api/admin/halls/hall-bronze/packages/low",
+        json={"url": "https://cdn.example.com/a.pak", "sizeMb": 10, "hash": "sha256:abcdef123456"},
+    )
+    assert resp.status_code == 503
+
+
+def test_admin_publish_bumps_version_and_audits(client, admin_env):
+    original = _snapshot_package(client, "hall-lacquer", "medium")
+    try:
+        resp = client.post(
+            "/api/admin/halls/hall-lacquer/packages/medium",
+            json={
+                "url": "https://cdn.example.com/ue/halls/lacquer/medium-v99.pak",
+                "sizeMb": 650,
+                "hash": "sha256:lacquer-medium-v99",
+                "note": "测试发布",
+            },
+            headers=admin_env,
+        )
+        assert resp.status_code == 200
+        updated = resp.json()
+        assert updated["sizeMb"] == 650
+        assert updated["hash"] == "sha256:lacquer-medium-v99"
+        assert updated["version"] != original["version"]
+
+        # 清单 ETag 应随内容变化
+        manifest = client.get("/api/halls/hall-lacquer/manifest")
+        assert any(p["hash"] == "sha256:lacquer-medium-v99" for p in manifest.json()["packages"])
+
+        history = client.get("/api/admin/halls/hall-lacquer/packages", headers=admin_env).json()
+        assert history["items"]
+        assert history["items"][0]["toVersion"] == updated["version"]
+        assert history["items"][0]["note"] == "测试发布"
+        assert history["items"][0]["actor"] == "admin"
+    finally:
+        # 还原，避免影响其它用例
+        from backend import halls
+
+        halls.publish_package(
+            "hall-lacquer", "medium",
+            url=original["url"], size_mb=original["sizeMb"], digest=original["hash"],
+            version=original["version"], actor="test-cleanup",
+        )
+
+
+def test_admin_publish_rejects_bad_url(client, admin_env):
+    resp = client.post(
+        "/api/admin/halls/hall-bronze/packages/low",
+        json={"url": "javascript:alert(1)", "sizeMb": 10, "hash": "sha256:abcdef123456"},
+        headers=admin_env,
+    )
+    assert resp.status_code == 422
+
+
+def test_admin_publish_unknown_hall(client, admin_env):
+    resp = client.post(
+        "/api/admin/nope/packages/low",
+        json={"url": "https://cdn.example.com/a.pak", "sizeMb": 10, "hash": "sha256:abcdef123456"},
+        headers=admin_env,
+    )
+    assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------- 桥的工程约束
+
+
+def test_bridge_command_idempotent(client):
+    created = client.post("/api/bridge/sessions", json={"hallSlug": "hall-bronze"})
+    session_id = created.json()["sessionId"]
+    body = {"type": "set.language", "payload": {"language": "en"}, "clientId": "abc-123"}
+    first = client.post(f"/api/bridge/sessions/{session_id}/commands", json=body).json()
+    second = client.post(f"/api/bridge/sessions/{session_id}/commands", json=body).json()
+    assert first["seq"] == second["seq"]
+
+    commands = client.get(f"/api/bridge/sessions/{session_id}/commands?after=0").json()["items"]
+    assert len([c for c in commands if c["type"] == "set.language"]) == 1
+
+
+def test_bridge_session_expiry(client, monkeypatch):
+    from backend import bridge
+
+    created = client.post("/api/bridge/sessions", json={"hallSlug": "hall-bronze"})
+    session_id = created.json()["sessionId"]
+    # 手动把会话置为过期
+    with bridge._LOCK:
+        bridge._SESSIONS[session_id]["expiresAt"] = 0
+    assert client.get(f"/api/bridge/sessions/{session_id}").status_code == 404
+
+
+def test_bridge_max_sessions_evicts(client, monkeypatch):
+    from backend import bridge, config
+
+    monkeypatch.setattr(config, "BRIDGE_MAX_SESSIONS", 3)
+    with bridge._LOCK:
+        bridge._SESSIONS.clear()
+    for _ in range(5):
+        client.post("/api/bridge/sessions", json={"hallSlug": "hall-bronze"})
+    with bridge._LOCK:
+        assert len(bridge._SESSIONS) <= 3
+        bridge._SESSIONS.clear()
