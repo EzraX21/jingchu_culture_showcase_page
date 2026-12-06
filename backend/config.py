@@ -90,6 +90,10 @@ BRIDGE_MAX_SESSIONS = int(_num(os.getenv("BRIDGE_MAX_SESSIONS"), 500))
 
 ADMIN_ENABLED = bool(ADMIN_TOKEN)
 
+# 写接口限流（单实例兜底；生产建议在网关层做全局限流）
+ADMIN_RATE_LIMIT = int(_num(os.getenv("ADMIN_RATE_LIMIT"), 30))
+ADMIN_RATE_WINDOW = int(_num(os.getenv("ADMIN_RATE_WINDOW_SECONDS"), 60))
+
 if not PACKAGE_SIGNING_KEY:
     # 开发环境回退：进程内随机密钥，重启后旧签名失效（生产必须显式配置）
     import secrets as _secrets

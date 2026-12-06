@@ -358,3 +358,57 @@ Authorization: Bearer <ADMIN_TOKEN>
 | `PACKAGE_URL_TTL_SECONDS` | 签名有效期，默认 300 | 否 |
 | `BRIDGE_SESSION_TTL_SECONDS` | 桥会话 TTL，默认 1800 | 否 |
 | `BRIDGE_MAX_SESSIONS` | 桥会话上限，默认 500 | 否 |
+
+
+---
+
+## 11. 内容规模与数据来源
+
+当前内置 **8 个展厅 / 24 个展品点位**，覆盖礼乐青铜、楚式漆艺、汉绣织造、
+戏曲声腔、民间乐音、民俗舞蹈、节庆民俗、传统技艺八类：
+
+| 展厅 | 子关卡 | 关联真实名录 |
+| --- | --- | --- |
+| 礼乐青铜厅 | `Main_Bronze` | 青铜编钟制作技艺（ich-23564） |
+| 楚式漆艺厅 | `Main_Lacquer` | 楚式漆器髹饰技艺（ich-14549） |
+| 汉绣织造厅 | `Main_Textile` | 汉绣（ich-14180）、西兰卡普、黄梅挑花 |
+| 戏曲声腔厅 | `Main_Opera` | 汉剧、楚剧、江汉平原皮影戏 |
+| 民间乐音厅 | `Main_Music` | 兴山民歌、宜昌丝竹、武当山宫观道乐 |
+| 民俗舞蹈厅 | `Main_Dance` | 土家摆手舞、撒叶儿嗬、高龙 |
+| 节庆民俗厅 | `Main_Festival` | 屈原故里端午习俗、武当山庙会、董永传说 |
+| 传统技艺厅 | `Main_Craft` | 恩施玉露、赵李桥砖茶、土家吊脚楼 |
+
+每个展品的 `heritageSlug` 都能在 `/api/heritage/{slug}` 查到官方条目，
+测试 `test_all_halls_seeded_and_links_valid` 会逐条校验，防止悬空引用。
+
+数据来源（写入 `backend/seed/halls.json` 的 `sources` 字段）：
+
+- 中国非物质文化遗产网·国家级非物质文化遗产代表性项目名录（湖北省，145 项）
+- 维基百科：曾侯乙编钟、汉绣、黄梅戏、漆器、西兰卡普（用于展厅简介措辞）
+
+> 说明：展厅简介为基于上述来源的概述性文字，不是官方全文转载；
+> 具体文物数据以各馆官方发布为准。
+
+---
+
+## 12. 可观测性与防护
+
+### 12.1 访问日志与请求 ID
+
+每个请求都会：
+
+- 生成或沿用 `X-Request-ID`（客户端可传入用于链路追踪）
+- 输出一行结构化 JSON 到 stdout：`ts / requestId / method / path / status / ms`
+
+```
+[access] {"ts":"2026-12-06T06:20:11Z","requestId":"c0fde2cad8e54bb5","method":"GET","path":"/api/halls","status":200,"ms":3.4}
+```
+
+便于接入 ELK / Loki 等日志系统，也方便按 requestId 串联前后端问题。
+
+### 12.2 写接口限流
+
+- 后台写接口按客户端 IP 做滑动窗口限流
+- 默认 `ADMIN_RATE_LIMIT=30` 次 / `ADMIN_RATE_WINDOW_SECONDS=60` 秒
+- 超限返回 `429 RATE_LIMITED`
+- 单实例内存实现；多实例部署应在网关层做全局限流

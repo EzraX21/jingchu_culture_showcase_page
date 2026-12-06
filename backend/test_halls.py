@@ -85,9 +85,10 @@ def test_session_carries_mode_and_anchors(client):
 
 def test_ue_exhibit_click_returns_app_side_copy(client):
     # 问题 2：UE 回传点击 -> APP 补文案与资料链接，文案不在 UE 里硬写死
+    anchor = client.get("/api/halls/hall-bronze").json()["exhibits"][0]["anchorId"]
     resp = client.post(
         "/api/ue/event",
-        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01", "language": "zh"},
+        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": anchor, "language": "zh"},
     )
     assert resp.status_code == 200
     event = resp.json()
@@ -215,9 +216,10 @@ def test_bridge_session_roundtrip(client):
     assert snapshot["config"]["language"] == "en"
 
     # UE 上报展品点击
+    anchor = client.get("/api/halls/hall-bronze").json()["exhibits"][0]["anchorId"]
     event = client.post(
         f"/api/bridge/sessions/{session_id}/events",
-        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01", "language": "en"},
+        json={"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": anchor, "language": "en"},
     )
     assert event.status_code == 201
     assert event.json()["event"]["handled"] is True
@@ -267,10 +269,11 @@ def test_bridge_websocket_roundtrip(client):
         assert reply["ok"] is True
         assert reply["record"]["type"] == "set.language"
 
+        anchor = client.get("/api/halls/hall-bronze").json()["exhibits"][0]["anchorId"]
         ws.send_json(
             {
                 "kind": "event",
-                "event": {"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": "A-BELL-01"},
+                "event": {"type": "exhibit.clicked", "hallSlug": "hall-bronze", "anchorId": anchor},
             }
         )
         reply = ws.receive_json()
@@ -318,10 +321,11 @@ def test_signed_download_and_verify(client):
     assert "exp=" in signed["url"] and "sig=" in signed["url"]
     assert signed["sizeMb"] > 0 and signed["hash"]
 
+    manifest = client.get("/api/halls/hall-bronze/manifest").json()
+    high_url = next(p["url"] for p in manifest["packages"] if p["quality"] == "high")
     verify = client.get(
         "/api/halls/hall-bronze/packages/high/download/verify",
-        params={"url": "https://cdn.example.com/ue/halls/bronze/high.pak",
-                "exp": signed["expiresAt"], "sig": signed["signature"]},
+        params={"url": high_url, "exp": signed["expiresAt"], "sig": signed["signature"]},
     )
     assert verify.status_code == 200
     assert verify.json()["valid"] is True
@@ -497,3 +501,53 @@ def test_bridge_max_sessions_evicts(client, monkeypatch):
     with bridge._LOCK:
         assert len(bridge._SESSIONS) <= 3
         bridge._SESSIONS.clear()
+
+
+def test_all_halls_seeded_and_links_valid(client):
+    """8 个展厅、24 个展品，且每个展品都能关联到真实名录条目。"""
+    halls = client.get("/api/halls").json()
+    assert halls["total"] >= 8
+    slugs = {h["slug"] for h in halls["items"]}
+    assert {"hall-bronze", "hall-lacquer", "hall-textile", "hall-opera",
+            "hall-music", "hall-dance", "hall-festival", "hall-craft"} <= slugs
+
+    total_exhibits = 0
+    for slug in sorted(slugs):
+        detail = client.get(f"/api/halls/{slug}").json()
+        assert detail["levelName"].startswith("/Game/Halls/")
+        for exhibit in detail["exhibits"]:
+            total_exhibits += 1
+            assert exhibit["heritageSlug"], f"{slug}/{exhibit['slug']} 缺关联名录"
+            # 关联的名录条目必须真实存在
+            assert client.get(f"/api/heritage/{exhibit['heritageSlug']}").status_code == 200
+    assert total_exhibits >= 24
+
+
+def test_each_hall_has_four_tour_modes(client):
+    for slug in ("hall-opera", "hall-music", "hall-dance", "hall-festival", "hall-craft"):
+        detail = client.get(f"/api/halls/{slug}").json()
+        assert {t["mode"] for t in detail["tours"]} == {"free", "spirit", "auto", "scholar"}
+        assert detail["packages"]
+
+
+def test_admin_rate_limited(client, admin_env, monkeypatch):
+    from backend import config, ratelimit
+
+    monkeypatch.setattr(config, "ADMIN_RATE_LIMIT", 2)
+    monkeypatch.setattr(config, "ADMIN_RATE_WINDOW", 60)
+    ratelimit.reset()
+    codes = [
+        client.get("/api/admin/halls/hall-bronze/packages", headers=admin_env).status_code
+        for _ in range(4)
+    ]
+    assert codes[0] == 200 and codes[1] == 200
+    assert 429 in codes[2:]
+    ratelimit.reset()
+
+
+def test_access_log_request_id_header(client):
+    resp = client.get("/api/health")
+    assert resp.headers.get("X-Request-ID")
+    # 客户端传入的 request id 会被沿用，便于链路追踪
+    resp2 = client.get("/api/health", headers={"X-Request-ID": "trace-abc"})
+    assert resp2.headers["X-Request-ID"] == "trace-abc"

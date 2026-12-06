@@ -1,588 +1,18 @@
 {
-  "version": "2026-12-06.1",
+  "version": "2026-12-06.2",
   "note": "展厅资源清单：每个展厅是一个独立的 UE 子关卡（Level Streaming），按画质档位分包，用户点击时按需下载。exhibit 点位同时映射虚拟坐标与真实场馆坐标，供虚拟精灵与实体精灵共用。",
-  "halls": [
+  "sources": [
     {
-      "slug": "hall-bronze",
-      "name": {
-        "zh": "礼乐青铜厅",
-        "en": "Bronze & Ritual Music"
-      },
-      "summary": {
-        "zh": "以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。",
-        "en": "Centered on the Zenghouyi bells, tracing pre-Qin ritual music and bronze casting."
-      },
-      "category": "礼乐文化",
-      "level_name": "/Game/Halls/Bronze/Main_Bronze",
-      "site_slug": "hubei-museum",
-      "city": "武汉市",
-      "map_anchor": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 0.0
-      },
-      "hero_exhibit": "exhibit-bells",
-      "packages": [
-        {
-          "quality": "high",
-          "quality_label": {
-            "zh": "高性能",
-            "en": "High"
-          },
-          "url": "https://cdn.example.com/ue/halls/bronze/high.pak",
-          "size_mb": 1820,
-          "hash": "sha256:bronze-high-v3",
-          "features": [
-            "Lumen 全局光照",
-            "Nanite 高模",
-            "8K 贴图",
-            "体积雾"
-          ],
-          "min_device_score": 80
-        },
-        {
-          "quality": "medium",
-          "quality_label": {
-            "zh": "标准",
-            "en": "Medium"
-          },
-          "url": "https://cdn.example.com/ue/halls/bronze/medium.pak",
-          "size_mb": 760,
-          "hash": "sha256:bronze-medium-v3",
-          "features": [
-            "烘焙光照",
-            "中模",
-            "2K 贴图"
-          ],
-          "min_device_score": 50
-        },
-        {
-          "quality": "low",
-          "quality_label": {
-            "zh": "流畅",
-            "en": "Low"
-          },
-          "url": "https://cdn.example.com/ue/halls/bronze/low.pak",
-          "size_mb": 240,
-          "hash": "sha256:bronze-low-v3",
-          "features": [
-            "简化光照",
-            "低模",
-            "1K 贴图"
-          ],
-          "min_device_score": 0
-        }
-      ],
-      "exhibits": [
-        {
-          "slug": "exhibit-bells",
-          "name": {
-            "zh": "曾侯乙编钟",
-            "en": "Zenghouyi Bells"
-          },
-          "heritage_slug": "ich-23564",
-          "virtual": {
-            "x": 1.2,
-            "y": 0.0,
-            "z": -3.5,
-            "yaw": 0
-          },
-          "physical": {
-            "zone": "一楼·曾侯乙展厅",
-            "x": 12.4,
-            "y": 0.0,
-            "z": 8.2
-          },
-          "anchor_id": "A-BELL-01"
-        },
-        {
-          "slug": "exhibit-ding",
-          "name": {
-            "zh": "青铜礼器·鼎",
-            "en": "Ritual Bronze Ding"
-          },
-          "heritage_slug": "ich-23564",
-          "virtual": {
-            "x": -2.0,
-            "y": 0.0,
-            "z": -2.0,
-            "yaw": 30
-          },
-          "physical": {
-            "zone": "一楼·曾侯乙展厅",
-            "x": 8.1,
-            "y": 0.0,
-            "z": 10.5
-          },
-          "anchor_id": "A-DING-02"
-        }
-      ],
-      "tours": [
-        {
-          "mode": "free",
-          "name": {
-            "zh": "自由漫游",
-            "en": "Free roam"
-          },
-          "waypoints": [],
-          "narration": []
-        },
-        {
-          "mode": "spirit",
-          "name": {
-            "zh": "小精灵导览",
-            "en": "Spirit guide"
-          },
-          "waypoints": [
-            "exhibit-bells",
-            "exhibit-ding"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-bells",
-              "text": {
-                "zh": "精灵带你来到曾侯乙编钟前，它由六十五件青铜钟组成，一钟双音。",
-                "en": "The spirit leads you to the Zenghouyi bells: 65 bronze bells, each sounding two tones."
-              }
-            },
-            {
-              "at": "exhibit-ding",
-              "text": {
-                "zh": "再看这件青铜鼎，它是礼制等级的象征。",
-                "en": "Next, this bronze ding, a symbol of ritual rank."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "auto",
-          "name": {
-            "zh": "自动精讲",
-            "en": "Auto narration"
-          },
-          "waypoints": [
-            "exhibit-bells",
-            "exhibit-ding"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-bells",
-              "text": {
-                "zh": "礼乐青铜厅自动讲解开始：编钟是先秦礼乐的核心重器。",
-                "en": "Auto tour begins: the bells were central to pre-Qin ritual music."
-              }
-            },
-            {
-              "at": "exhibit-ding",
-              "text": {
-                "zh": "鼎的数量体现身份，天子九鼎、诸侯七鼎。",
-                "en": "Ding counts signified status: nine for the king, seven for lords."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "scholar",
-          "name": {
-            "zh": "学者研读",
-            "en": "Scholar study"
-          },
-          "waypoints": [
-            "exhibit-bells"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-bells",
-              "text": {
-                "zh": "研读模式：可调取编钟的学术档案与测音数据。",
-                "en": "Study mode: open the acoustic data and academic archives."
-              }
-            }
-          ]
-        }
-      ]
+      "name": "中国非物质文化遗产网·国家级非物质文化遗产代表性项目名录（湖北省）",
+      "url": "https://www.ihchina.cn/"
     },
     {
-      "slug": "hall-lacquer",
-      "name": {
-        "zh": "楚式漆艺厅",
-        "en": "Chu Lacquerware"
-      },
-      "summary": {
-        "zh": "朱黑二色的楚式漆器，展现髹饰技艺的数十道工序。",
-        "en": "Chu lacquerware in vermilion and black, showing dozens of lacquering steps."
-      },
-      "category": "漆艺",
-      "level_name": "/Game/Halls/Lacquer/Main_Lacquer",
-      "site_slug": "jingzhou-museum",
-      "city": "荆州市",
-      "map_anchor": {
-        "x": 20.0,
-        "y": 0.0,
-        "z": 0.0
-      },
-      "hero_exhibit": "exhibit-earcup",
-      "packages": [
-        {
-          "quality": "high",
-          "quality_label": {
-            "zh": "高性能",
-            "en": "High"
-          },
-          "url": "https://cdn.example.com/ue/halls/lacquer/high.pak",
-          "size_mb": 1420,
-          "hash": "sha256:lacquer-high-v2",
-          "features": [
-            "Lumen 全局光照",
-            "Nanite 高模",
-            "8K 贴图"
-          ],
-          "min_device_score": 80
-        },
-        {
-          "quality": "medium",
-          "quality_label": {
-            "zh": "标准",
-            "en": "Medium"
-          },
-          "url": "https://cdn.example.com/ue/halls/lacquer/medium.pak",
-          "size_mb": 620,
-          "hash": "sha256:lacquer-medium-v2",
-          "features": [
-            "烘焙光照",
-            "中模",
-            "2K 贴图"
-          ],
-          "min_device_score": 50
-        },
-        {
-          "quality": "low",
-          "quality_label": {
-            "zh": "流畅",
-            "en": "Low"
-          },
-          "url": "https://cdn.example.com/ue/halls/lacquer/low.pak",
-          "size_mb": 210,
-          "hash": "sha256:lacquer-low-v2",
-          "features": [
-            "简化光照",
-            "低模",
-            "1K 贴图"
-          ],
-          "min_device_score": 0
-        }
-      ],
-      "exhibits": [
-        {
-          "slug": "exhibit-earcup",
-          "name": {
-            "zh": "楚式漆耳杯",
-            "en": "Chu Lacquer Ear-cup"
-          },
-          "heritage_slug": "ich-14549",
-          "virtual": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": -3.0,
-            "yaw": 0
-          },
-          "physical": {
-            "zone": "二楼·楚文化展厅",
-            "x": 5.5,
-            "y": 0.0,
-            "z": 6.0
-          },
-          "anchor_id": "A-CUP-01"
-        },
-        {
-          "slug": "exhibit-screen",
-          "name": {
-            "zh": "透雕漆屏风",
-            "en": "Openwork Lacquer Screen"
-          },
-          "heritage_slug": "ich-14549",
-          "virtual": {
-            "x": 3.0,
-            "y": 0.0,
-            "z": -1.0,
-            "yaw": -20
-          },
-          "physical": {
-            "zone": "二楼·楚文化展厅",
-            "x": 9.2,
-            "y": 0.0,
-            "z": 4.4
-          },
-          "anchor_id": "A-SCREEN-02"
-        }
-      ],
-      "tours": [
-        {
-          "mode": "free",
-          "name": {
-            "zh": "自由漫游",
-            "en": "Free roam"
-          },
-          "waypoints": [],
-          "narration": []
-        },
-        {
-          "mode": "spirit",
-          "name": {
-            "zh": "小精灵导览",
-            "en": "Spirit guide"
-          },
-          "waypoints": [
-            "exhibit-earcup",
-            "exhibit-screen"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-earcup",
-              "text": {
-                "zh": "精灵带你欣赏楚式漆耳杯的朱黑对比之美。",
-                "en": "The spirit introduces the vermilion-and-black beauty of the Chu ear-cup."
-              }
-            },
-            {
-              "at": "exhibit-screen",
-              "text": {
-                "zh": "这面透雕漆屏风，是楚式漆艺的巅峰工艺。",
-                "en": "This openwork lacquer screen is the pinnacle of Chu lacquer craft."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "auto",
-          "name": {
-            "zh": "自动精讲",
-            "en": "Auto narration"
-          },
-          "waypoints": [
-            "exhibit-earcup",
-            "exhibit-screen"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-earcup",
-              "text": {
-                "zh": "漆艺厅自动讲解：一件漆器要上数十道漆、等待与打磨。",
-                "en": "Auto tour: a lacquer piece needs dozens of coats, waits and polishing."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "scholar",
-          "name": {
-            "zh": "学者研读",
-            "en": "Scholar study"
-          },
-          "waypoints": [
-            "exhibit-earcup"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-earcup",
-              "text": {
-                "zh": "研读模式：可查阅髹饰技艺的工序文献。",
-                "en": "Study mode: open literature on the lacquering process."
-              }
-            }
-          ]
-        }
-      ]
+      "name": "维基百科·曾侯乙编钟",
+      "url": "https://zh.wikipedia.org/wiki/曾侯乙编钟"
     },
     {
-      "slug": "hall-textile",
-      "name": {
-        "zh": "汉绣织造厅",
-        "en": "Han Embroidery"
-      },
-      "summary": {
-        "zh": "汉绣与土家织锦，针法与纹样中的荆楚生活美学。",
-        "en": "Han embroidery and Tujia brocade: stitch and pattern in Jingchu aesthetics."
-      },
-      "category": "刺绣织造",
-      "level_name": "/Game/Halls/Textile/Main_Textile",
-      "site_slug": "wuhan-hanxiu-museum",
-      "city": "武汉市",
-      "map_anchor": {
-        "x": 0.0,
-        "y": 0.0,
-        "z": 20.0
-      },
-      "hero_exhibit": "exhibit-hanxiu",
-      "packages": [
-        {
-          "quality": "high",
-          "quality_label": {
-            "zh": "高性能",
-            "en": "High"
-          },
-          "url": "https://cdn.example.com/ue/halls/textile/high.pak",
-          "size_mb": 980,
-          "hash": "sha256:textile-high-v1",
-          "features": [
-            "Lumen 全局光照",
-            "Nanite 高模",
-            "织物质感"
-          ],
-          "min_device_score": 80
-        },
-        {
-          "quality": "medium",
-          "quality_label": {
-            "zh": "标准",
-            "en": "Medium"
-          },
-          "url": "https://cdn.example.com/ue/halls/textile/medium.pak",
-          "size_mb": 430,
-          "hash": "sha256:textile-medium-v1",
-          "features": [
-            "烘焙光照",
-            "中模"
-          ],
-          "min_device_score": 50
-        },
-        {
-          "quality": "low",
-          "quality_label": {
-            "zh": "流畅",
-            "en": "Low"
-          },
-          "url": "https://cdn.example.com/ue/halls/textile/low.pak",
-          "size_mb": 160,
-          "hash": "sha256:textile-low-v1",
-          "features": [
-            "简化光照",
-            "低模"
-          ],
-          "min_device_score": 0
-        }
-      ],
-      "exhibits": [
-        {
-          "slug": "exhibit-hanxiu",
-          "name": {
-            "zh": "汉绣戏衣",
-            "en": "Han Embroidery Costume"
-          },
-          "heritage_slug": "ich-14180",
-          "virtual": {
-            "x": 0.0,
-            "y": 0.0,
-            "z": -2.5,
-            "yaw": 0
-          },
-          "physical": {
-            "zone": "一楼·汉绣展区",
-            "x": 4.0,
-            "y": 0.0,
-            "z": 3.2
-          },
-          "anchor_id": "A-HX-01"
-        },
-        {
-          "slug": "exhibit-brocade",
-          "name": {
-            "zh": "土家西兰卡普",
-            "en": "Tujia Xilankapu Brocade"
-          },
-          "heritage_slug": "ich-14732",
-          "virtual": {
-            "x": 2.6,
-            "y": 0.0,
-            "z": -1.2,
-            "yaw": 15
-          },
-          "physical": {
-            "zone": "二楼·土家织锦展区",
-            "x": 7.7,
-            "y": 0.0,
-            "z": 5.1
-          },
-          "anchor_id": "A-BR-02"
-        }
-      ],
-      "tours": [
-        {
-          "mode": "free",
-          "name": {
-            "zh": "自由漫游",
-            "en": "Free roam"
-          },
-          "waypoints": [],
-          "narration": []
-        },
-        {
-          "mode": "spirit",
-          "name": {
-            "zh": "小精灵导览",
-            "en": "Spirit guide"
-          },
-          "waypoints": [
-            "exhibit-hanxiu",
-            "exhibit-brocade"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-hanxiu",
-              "text": {
-                "zh": "精灵带你细看汉绣戏衣的铺、压、织、锁、扣、盘、套针法。",
-                "en": "The spirit shows the Han-embroidery stitching methods on this costume."
-              }
-            },
-            {
-              "at": "exhibit-brocade",
-              "text": {
-                "zh": "西兰卡普的几何纹样记录着土家人的迁徙记忆。",
-                "en": "Xilankapu geometric patterns record Tujia migration memory."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "auto",
-          "name": {
-            "zh": "自动精讲",
-            "en": "Auto narration"
-          },
-          "waypoints": [
-            "exhibit-hanxiu",
-            "exhibit-brocade"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-hanxiu",
-              "text": {
-                "zh": "织造厅自动讲解开始：一针一线皆是生活。",
-                "en": "Auto tour: every stitch reflects daily life."
-              }
-            }
-          ]
-        },
-        {
-          "mode": "scholar",
-          "name": {
-            "zh": "学者研读",
-            "en": "Scholar study"
-          },
-          "waypoints": [
-            "exhibit-brocade"
-          ],
-          "narration": [
-            {
-              "at": "exhibit-brocade",
-              "text": {
-                "zh": "研读模式：可查阅织锦纹样的符号学资料。",
-                "en": "Study mode: open semiotic studies of the brocade patterns."
-              }
-            }
-          ]
-        }
-      ]
+      "name": "维基百科·汉绣 / 黄梅戏 / 漆器 / 西兰卡普",
+      "url": "https://zh.wikipedia.org/"
     }
   ],
   "qualityTiers": [
@@ -639,6 +69,1784 @@
       "targetFps": 30,
       "levelStreaming": true,
       "recommendedDeviceScore": 0
+    }
+  ],
+  "halls": [
+    {
+      "slug": "hall-bronze",
+      "name": {
+        "zh": "礼乐青铜厅",
+        "en": "Bronze & Ritual Music"
+      },
+      "summary": {
+        "zh": "以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。编钟共 65 件，分三层八组悬挂，钟体铭文 2828 字。",
+        "en": "Centred on the 65 Zenghouyi bells, hung in three tiers and eight groups, with 2,828 characters of inscription."
+      },
+      "category": "礼乐文化",
+      "level_name": "/Game/Halls/Bronze/Main_Bronze",
+      "site_slug": "hubei-museum",
+      "city": "武汉市",
+      "map_anchor": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "hero_exhibit": "exhibit-bells",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-bronze/high.pak",
+          "size_mb": 1820,
+          "hash": "sha256:bronze-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-bronze/medium.pak",
+          "size_mb": 764,
+          "hash": "sha256:bronze-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-bronze/low.pak",
+          "size_mb": 236,
+          "hash": "sha256:bronze-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-bells",
+          "name": {
+            "zh": "曾侯乙编钟",
+            "en": "Zenghouyi Bells"
+          },
+          "heritage_slug": "ich-23564",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "1楼·礼乐青铜厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-BRON-01"
+        },
+        {
+          "slug": "exhibit-ding",
+          "name": {
+            "zh": "青铜礼器·鼎",
+            "en": "Ritual Bronze Ding"
+          },
+          "heritage_slug": "ich-23564",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "1楼·礼乐青铜厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-BRON-02"
+        },
+        {
+          "slug": "exhibit-bo",
+          "name": {
+            "zh": "楚王酓章镈钟",
+            "en": "Chu King Bo Bell"
+          },
+          "heritage_slug": "ich-23564",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "1楼·礼乐青铜厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-BRON-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-bells",
+            "exhibit-ding",
+            "exhibit-bo"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-bells",
+              "text": {
+                "zh": "精灵带你来到曾侯乙编钟前：以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。编钟共 65 件，分三层八组…",
+                "en": "The spirit leads you to Zenghouyi Bells: Centred on the 65 Zenghouyi bells, hung in three tiers and e…"
+              }
+            },
+            {
+              "at": "exhibit-ding",
+              "text": {
+                "zh": "精灵带你来到青铜礼器·鼎前：以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。编钟共 65 件，分三层八组…",
+                "en": "The spirit leads you to Ritual Bronze Ding: Centred on the 65 Zenghouyi bells, hung in three tiers and e…"
+              }
+            },
+            {
+              "at": "exhibit-bo",
+              "text": {
+                "zh": "精灵带你来到楚王酓章镈钟前：以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。编钟共 65 件，分三层八组…",
+                "en": "The spirit leads you to Chu King Bo Bell: Centred on the 65 Zenghouyi bells, hung in three tiers and e…"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-bells",
+            "exhibit-ding",
+            "exhibit-bo"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-bells",
+              "text": {
+                "zh": "礼乐青铜厅自动讲解开始：以曾侯乙编钟为核心，呈现先秦礼乐制度与青铜铸造技艺。编钟共 65 件，分三层八组悬挂，钟体铭文 2828 字。",
+                "en": "Auto tour of Bronze & Ritual Music: Centred on the 65 Zenghouyi bells, hung in three tiers and eight groups, with 2,828 characters of inscription."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-bells"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-bells",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-lacquer",
+      "name": {
+        "zh": "楚式漆艺厅",
+        "en": "Chu Lacquerware"
+      },
+      "summary": {
+        "zh": "朱黑二色的楚式漆器。生漆需反复髹涂、阴干、打磨，一件器物往往数十道工序。",
+        "en": "Chu lacquerware in vermilion and black; raw lacquer is applied, cured and polished over dozens of rounds."
+      },
+      "category": "漆艺",
+      "level_name": "/Game/Halls/Lacquer/Main_Lacquer",
+      "site_slug": "jingzhou-museum",
+      "city": "荆州市",
+      "map_anchor": {
+        "x": 20.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "hero_exhibit": "exhibit-earcup",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-lacquer/high.pak",
+          "size_mb": 1420,
+          "hash": "sha256:lacquer-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-lacquer/medium.pak",
+          "size_mb": 596,
+          "hash": "sha256:lacquer-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-lacquer/low.pak",
+          "size_mb": 184,
+          "hash": "sha256:lacquer-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-earcup",
+          "name": {
+            "zh": "楚式漆耳杯",
+            "en": "Chu Lacquer Ear-cup"
+          },
+          "heritage_slug": "ich-14549",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "2楼·楚式漆艺厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-LACQ-01"
+        },
+        {
+          "slug": "exhibit-screen",
+          "name": {
+            "zh": "透雕漆屏风",
+            "en": "Openwork Lacquer Screen"
+          },
+          "heritage_slug": "ich-14549",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "2楼·楚式漆艺厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-LACQ-02"
+        },
+        {
+          "slug": "exhibit-lian",
+          "name": {
+            "zh": "彩绘漆奁",
+            "en": "Painted Lacquer Toilet Box"
+          },
+          "heritage_slug": "ich-14549",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "2楼·楚式漆艺厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-LACQ-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-earcup",
+            "exhibit-screen",
+            "exhibit-lian"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-earcup",
+              "text": {
+                "zh": "精灵带你来到楚式漆耳杯前：朱黑二色的楚式漆器。生漆需反复髹涂、阴干、打磨，一件器物往往数十道工序。…",
+                "en": "The spirit leads you to Chu Lacquer Ear-cup: Chu lacquerware in vermilion and black; raw lacquer is appli…"
+              }
+            },
+            {
+              "at": "exhibit-screen",
+              "text": {
+                "zh": "精灵带你来到透雕漆屏风前：朱黑二色的楚式漆器。生漆需反复髹涂、阴干、打磨，一件器物往往数十道工序。…",
+                "en": "The spirit leads you to Openwork Lacquer Screen: Chu lacquerware in vermilion and black; raw lacquer is appli…"
+              }
+            },
+            {
+              "at": "exhibit-lian",
+              "text": {
+                "zh": "精灵带你来到彩绘漆奁前：朱黑二色的楚式漆器。生漆需反复髹涂、阴干、打磨，一件器物往往数十道工序。…",
+                "en": "The spirit leads you to Painted Lacquer Toilet Box: Chu lacquerware in vermilion and black; raw lacquer is appli…"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-earcup",
+            "exhibit-screen",
+            "exhibit-lian"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-earcup",
+              "text": {
+                "zh": "楚式漆艺厅自动讲解开始：朱黑二色的楚式漆器。生漆需反复髹涂、阴干、打磨，一件器物往往数十道工序。",
+                "en": "Auto tour of Chu Lacquerware: Chu lacquerware in vermilion and black; raw lacquer is applied, cured and polished over dozens of rounds."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-earcup"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-earcup",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-textile",
+      "name": {
+        "zh": "汉绣织造厅",
+        "en": "Han Embroidery & Brocade"
+      },
+      "summary": {
+        "zh": "汉绣源于战国楚地刺绣，为中国十大名绣之一；西兰卡普是土家族织锦，土家语意为「花铺盖」。",
+        "en": "Han embroidery traces to Warring States Chu and ranks among China's ten famous styles; Xilankapu is Tujia brocade."
+      },
+      "category": "刺绣织造",
+      "level_name": "/Game/Halls/Textile/Main_Textile",
+      "site_slug": "wuhan-hanxiu-museum",
+      "city": "武汉市",
+      "map_anchor": {
+        "x": 40.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "hero_exhibit": "exhibit-hanxiu",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-textile/high.pak",
+          "size_mb": 980,
+          "hash": "sha256:textile-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-textile/medium.pak",
+          "size_mb": 411,
+          "hash": "sha256:textile-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-textile/low.pak",
+          "size_mb": 127,
+          "hash": "sha256:textile-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-hanxiu",
+          "name": {
+            "zh": "汉绣戏衣",
+            "en": "Han Embroidery Costume"
+          },
+          "heritage_slug": "ich-14180",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "1楼·汉绣织造厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-TEXT-01"
+        },
+        {
+          "slug": "exhibit-brocade",
+          "name": {
+            "zh": "土家西兰卡普",
+            "en": "Tujia Xilankapu Brocade"
+          },
+          "heritage_slug": "ich-14732",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "1楼·汉绣织造厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-TEXT-02"
+        },
+        {
+          "slug": "exhibit-tiaohua",
+          "name": {
+            "zh": "黄梅挑花",
+            "en": "Huangmei Cross-stitch"
+          },
+          "heritage_slug": "ich-13994",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "1楼·汉绣织造厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-TEXT-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-hanxiu",
+            "exhibit-brocade",
+            "exhibit-tiaohua"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanxiu",
+              "text": {
+                "zh": "精灵带你来到汉绣戏衣前：汉绣源于战国楚地刺绣，为中国十大名绣之一；西兰卡普是土家族织锦，土家语意为「花铺…",
+                "en": "The spirit leads you to Han Embroidery Costume: Han embroidery traces to Warring States Chu and ranks among …"
+              }
+            },
+            {
+              "at": "exhibit-brocade",
+              "text": {
+                "zh": "精灵带你来到土家西兰卡普前：汉绣源于战国楚地刺绣，为中国十大名绣之一；西兰卡普是土家族织锦，土家语意为「花铺…",
+                "en": "The spirit leads you to Tujia Xilankapu Brocade: Han embroidery traces to Warring States Chu and ranks among …"
+              }
+            },
+            {
+              "at": "exhibit-tiaohua",
+              "text": {
+                "zh": "精灵带你来到黄梅挑花前：汉绣源于战国楚地刺绣，为中国十大名绣之一；西兰卡普是土家族织锦，土家语意为「花铺…",
+                "en": "The spirit leads you to Huangmei Cross-stitch: Han embroidery traces to Warring States Chu and ranks among …"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-hanxiu",
+            "exhibit-brocade",
+            "exhibit-tiaohua"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanxiu",
+              "text": {
+                "zh": "汉绣织造厅自动讲解开始：汉绣源于战国楚地刺绣，为中国十大名绣之一；西兰卡普是土家族织锦，土家语意为「花铺盖」。",
+                "en": "Auto tour of Han Embroidery & Brocade: Han embroidery traces to Warring States Chu and ranks among China's ten famous styles; Xilankapu is Tujia brocade."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-hanxiu"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanxiu",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-opera",
+      "name": {
+        "zh": "戏曲声腔厅",
+        "en": "Local Opera"
+      },
+      "summary": {
+        "zh": "汉剧、楚剧、黄梅戏与江汉平原皮影同台。黄梅戏为中国五大戏曲剧种之一，源于皖赣鄂交界的采茶调。",
+        "en": "Han opera, Chu opera, Huangmei opera and Jianghan shadow puppetry; Huangmei is one of China's five major opera genres."
+      },
+      "category": "传统戏剧",
+      "level_name": "/Game/Halls/Opera/Main_Opera",
+      "site_slug": "huangmei-opera-theater",
+      "city": "黄冈市",
+      "map_anchor": {
+        "x": 60.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "hero_exhibit": "exhibit-hanju",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-opera/high.pak",
+          "size_mb": 760,
+          "hash": "sha256:opera-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-opera/medium.pak",
+          "size_mb": 319,
+          "hash": "sha256:opera-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-opera/low.pak",
+          "size_mb": 98,
+          "hash": "sha256:opera-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-hanju",
+          "name": {
+            "zh": "汉剧",
+            "en": "Han Opera"
+          },
+          "heritage_slug": "ich-13213",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "2楼·戏曲声腔厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-OPER-01"
+        },
+        {
+          "slug": "exhibit-chuju",
+          "name": {
+            "zh": "楚剧",
+            "en": "Chu Opera"
+          },
+          "heritage_slug": "ich-13277",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "2楼·戏曲声腔厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-OPER-02"
+        },
+        {
+          "slug": "exhibit-piying",
+          "name": {
+            "zh": "江汉平原皮影戏",
+            "en": "Jianghan Shadow Puppetry"
+          },
+          "heritage_slug": "ich-13398",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "2楼·戏曲声腔厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-OPER-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-hanju",
+            "exhibit-chuju",
+            "exhibit-piying"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanju",
+              "text": {
+                "zh": "精灵带你来到汉剧前：汉剧、楚剧、黄梅戏与江汉平原皮影同台。黄梅戏为中国五大戏曲剧种之一，源于皖赣鄂交…",
+                "en": "The spirit leads you to Han Opera: Han opera, Chu opera, Huangmei opera and Jianghan shadow pup…"
+              }
+            },
+            {
+              "at": "exhibit-chuju",
+              "text": {
+                "zh": "精灵带你来到楚剧前：汉剧、楚剧、黄梅戏与江汉平原皮影同台。黄梅戏为中国五大戏曲剧种之一，源于皖赣鄂交…",
+                "en": "The spirit leads you to Chu Opera: Han opera, Chu opera, Huangmei opera and Jianghan shadow pup…"
+              }
+            },
+            {
+              "at": "exhibit-piying",
+              "text": {
+                "zh": "精灵带你来到江汉平原皮影戏前：汉剧、楚剧、黄梅戏与江汉平原皮影同台。黄梅戏为中国五大戏曲剧种之一，源于皖赣鄂交…",
+                "en": "The spirit leads you to Jianghan Shadow Puppetry: Han opera, Chu opera, Huangmei opera and Jianghan shadow pup…"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-hanju",
+            "exhibit-chuju",
+            "exhibit-piying"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanju",
+              "text": {
+                "zh": "戏曲声腔厅自动讲解开始：汉剧、楚剧、黄梅戏与江汉平原皮影同台。黄梅戏为中国五大戏曲剧种之一，源于皖赣鄂交界的采茶调。",
+                "en": "Auto tour of Local Opera: Han opera, Chu opera, Huangmei opera and Jianghan shadow puppetry; Huangmei is one of China's five major opera genres."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-hanju"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-hanju",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-music",
+      "name": {
+        "zh": "民间乐音厅",
+        "en": "Folk Music"
+      },
+      "summary": {
+        "zh": "兴山民歌、宜昌丝竹、武当山宫观道乐与土家打溜子，构成荆楚民间的声音地图。",
+        "en": "Xingshan folk songs, Yichang silk-and-bamboo, Wudang Daoist ritual music and Tujia percussion."
+      },
+      "category": "传统音乐",
+      "level_name": "/Game/Halls/Music/Main_Music",
+      "site_slug": "quyuan-hometown",
+      "city": "宜昌市",
+      "map_anchor": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 20.0
+      },
+      "hero_exhibit": "exhibit-xingshan",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-music/high.pak",
+          "size_mb": 640,
+          "hash": "sha256:music-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-music/medium.pak",
+          "size_mb": 268,
+          "hash": "sha256:music-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-music/low.pak",
+          "size_mb": 83,
+          "hash": "sha256:music-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-xingshan",
+          "name": {
+            "zh": "兴山民歌",
+            "en": "Xingshan Folk Songs"
+          },
+          "heritage_slug": "ich-12422",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "1楼·民间乐音厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-MUSI-01"
+        },
+        {
+          "slug": "exhibit-sizhu",
+          "name": {
+            "zh": "宜昌丝竹",
+            "en": "Yichang Silk & Bamboo"
+          },
+          "heritage_slug": "ich-12549",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "1楼·民间乐音厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-MUSI-02"
+        },
+        {
+          "slug": "exhibit-daoyue",
+          "name": {
+            "zh": "武当山宫观道乐",
+            "en": "Wudang Ritual Music"
+          },
+          "heritage_slug": "ich-12594",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "1楼·民间乐音厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-MUSI-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-xingshan",
+            "exhibit-sizhu",
+            "exhibit-daoyue"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-xingshan",
+              "text": {
+                "zh": "精灵带你来到兴山民歌前：兴山民歌、宜昌丝竹、武当山宫观道乐与土家打溜子，构成荆楚民间的声音地图。…",
+                "en": "The spirit leads you to Xingshan Folk Songs: Xingshan folk songs, Yichang silk-and-bamboo, Wudang Daoist …"
+              }
+            },
+            {
+              "at": "exhibit-sizhu",
+              "text": {
+                "zh": "精灵带你来到宜昌丝竹前：兴山民歌、宜昌丝竹、武当山宫观道乐与土家打溜子，构成荆楚民间的声音地图。…",
+                "en": "The spirit leads you to Yichang Silk & Bamboo: Xingshan folk songs, Yichang silk-and-bamboo, Wudang Daoist …"
+              }
+            },
+            {
+              "at": "exhibit-daoyue",
+              "text": {
+                "zh": "精灵带你来到武当山宫观道乐前：兴山民歌、宜昌丝竹、武当山宫观道乐与土家打溜子，构成荆楚民间的声音地图。…",
+                "en": "The spirit leads you to Wudang Ritual Music: Xingshan folk songs, Yichang silk-and-bamboo, Wudang Daoist …"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-xingshan",
+            "exhibit-sizhu",
+            "exhibit-daoyue"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-xingshan",
+              "text": {
+                "zh": "民间乐音厅自动讲解开始：兴山民歌、宜昌丝竹、武当山宫观道乐与土家打溜子，构成荆楚民间的声音地图。",
+                "en": "Auto tour of Folk Music: Xingshan folk songs, Yichang silk-and-bamboo, Wudang Daoist ritual music and Tujia percussion."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-xingshan"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-xingshan",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-dance",
+      "name": {
+        "zh": "民俗舞蹈厅",
+        "en": "Folk Dance"
+      },
+      "summary": {
+        "zh": "土家摆手舞、撒叶儿嗬、肉连响与高龙，记录着山地族群的仪式与身体记忆。",
+        "en": "Tujia hand-waving dance, Saye'erhe, Roulianxiang and Gaolong dragon dance."
+      },
+      "category": "传统舞蹈",
+      "level_name": "/Game/Halls/Dance/Main_Dance",
+      "site_slug": "enshi-tusi-city",
+      "city": "恩施土家族苗族自治州",
+      "map_anchor": {
+        "x": 20.0,
+        "y": 0.0,
+        "z": 20.0
+      },
+      "hero_exhibit": "exhibit-baishou",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-dance/high.pak",
+          "size_mb": 880,
+          "hash": "sha256:dance-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-dance/medium.pak",
+          "size_mb": 369,
+          "hash": "sha256:dance-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-dance/low.pak",
+          "size_mb": 114,
+          "hash": "sha256:dance-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-baishou",
+          "name": {
+            "zh": "土家摆手舞",
+            "en": "Tujia Hand-waving Dance"
+          },
+          "heritage_slug": "ich-12923",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "2楼·民俗舞蹈厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-DANC-01"
+        },
+        {
+          "slug": "exhibit-saye",
+          "name": {
+            "zh": "撒叶儿嗬",
+            "en": "Saye'erhe"
+          },
+          "heritage_slug": "ich-12925",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "2楼·民俗舞蹈厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-DANC-02"
+        },
+        {
+          "slug": "exhibit-gaolong",
+          "name": {
+            "zh": "高龙",
+            "en": "Gaolong Dragon Dance"
+          },
+          "heritage_slug": "ich-12841",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "2楼·民俗舞蹈厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-DANC-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-baishou",
+            "exhibit-saye",
+            "exhibit-gaolong"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-baishou",
+              "text": {
+                "zh": "精灵带你来到土家摆手舞前：土家摆手舞、撒叶儿嗬、肉连响与高龙，记录着山地族群的仪式与身体记忆。…",
+                "en": "The spirit leads you to Tujia Hand-waving Dance: Tujia hand-waving dance, Saye'erhe, Roulianxiang and Gaolong…"
+              }
+            },
+            {
+              "at": "exhibit-saye",
+              "text": {
+                "zh": "精灵带你来到撒叶儿嗬前：土家摆手舞、撒叶儿嗬、肉连响与高龙，记录着山地族群的仪式与身体记忆。…",
+                "en": "The spirit leads you to Saye'erhe: Tujia hand-waving dance, Saye'erhe, Roulianxiang and Gaolong…"
+              }
+            },
+            {
+              "at": "exhibit-gaolong",
+              "text": {
+                "zh": "精灵带你来到高龙前：土家摆手舞、撒叶儿嗬、肉连响与高龙，记录着山地族群的仪式与身体记忆。…",
+                "en": "The spirit leads you to Gaolong Dragon Dance: Tujia hand-waving dance, Saye'erhe, Roulianxiang and Gaolong…"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-baishou",
+            "exhibit-saye",
+            "exhibit-gaolong"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-baishou",
+              "text": {
+                "zh": "民俗舞蹈厅自动讲解开始：土家摆手舞、撒叶儿嗬、肉连响与高龙，记录着山地族群的仪式与身体记忆。",
+                "en": "Auto tour of Folk Dance: Tujia hand-waving dance, Saye'erhe, Roulianxiang and Gaolong dragon dance."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-baishou"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-baishou",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-festival",
+      "name": {
+        "zh": "节庆民俗厅",
+        "en": "Festivals & Customs"
+      },
+      "summary": {
+        "zh": "屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。",
+        "en": "Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs and the Dong Yong legend."
+      },
+      "category": "民俗",
+      "level_name": "/Game/Halls/Festival/Main_Festival",
+      "site_slug": "quyuan-hometown",
+      "city": "宜昌市",
+      "map_anchor": {
+        "x": 40.0,
+        "y": 0.0,
+        "z": 20.0
+      },
+      "hero_exhibit": "exhibit-duanwu",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-festival/high.pak",
+          "size_mb": 720,
+          "hash": "sha256:festival-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-festival/medium.pak",
+          "size_mb": 302,
+          "hash": "sha256:festival-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-festival/low.pak",
+          "size_mb": 93,
+          "hash": "sha256:festival-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-duanwu",
+          "name": {
+            "zh": "屈原故里端午习俗",
+            "en": "Qu Yuan Dragon Boat Customs"
+          },
+          "heritage_slug": "ich-14914",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "1楼·节庆民俗厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-FEST-01"
+        },
+        {
+          "slug": "exhibit-miaohui",
+          "name": {
+            "zh": "武当山庙会",
+            "en": "Wudang Temple Fair"
+          },
+          "heritage_slug": "ich-15125",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "1楼·节庆民俗厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-FEST-02"
+        },
+        {
+          "slug": "exhibit-dongyong",
+          "name": {
+            "zh": "董永传说",
+            "en": "Legend of Dong Yong"
+          },
+          "heritage_slug": "ich-12200",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "1楼·节庆民俗厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-FEST-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-duanwu",
+            "exhibit-miaohui",
+            "exhibit-dongyong"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-duanwu",
+              "text": {
+                "zh": "精灵带你来到屈原故里端午习俗前：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。…",
+                "en": "The spirit leads you to Qu Yuan Dragon Boat Customs: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs …"
+              }
+            },
+            {
+              "at": "exhibit-miaohui",
+              "text": {
+                "zh": "精灵带你来到武当山庙会前：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。…",
+                "en": "The spirit leads you to Wudang Temple Fair: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs …"
+              }
+            },
+            {
+              "at": "exhibit-dongyong",
+              "text": {
+                "zh": "精灵带你来到董永传说前：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。…",
+                "en": "The spirit leads you to Legend of Dong Yong: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs …"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-duanwu",
+            "exhibit-miaohui",
+            "exhibit-dongyong"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-duanwu",
+              "text": {
+                "zh": "节庆民俗厅自动讲解开始：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。",
+                "en": "Auto tour of Festivals & Customs: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs and the Dong Yong legend."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-duanwu"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-duanwu",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "hall-craft",
+      "name": {
+        "zh": "传统技艺厅",
+        "en": "Traditional Craft"
+      },
+      "summary": {
+        "zh": "恩施玉露、青砖茶、吊脚楼营造与铅锡刻镂，呈现从茶山到木构的技艺谱系。",
+        "en": "Enshi Yulu tea, green brick tea, stilted-house building and lead-tin engraving."
+      },
+      "category": "传统技艺",
+      "level_name": "/Game/Halls/Craft/Main_Craft",
+      "site_slug": "yangloudong",
+      "city": "咸宁市",
+      "map_anchor": {
+        "x": 60.0,
+        "y": 0.0,
+        "z": 20.0
+      },
+      "hero_exhibit": "exhibit-yulu",
+      "packages": [
+        {
+          "quality": "high",
+          "quality_label": {
+            "zh": "高性能",
+            "en": "High"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-craft/high.pak",
+          "size_mb": 1100,
+          "hash": "sha256:craft-high-v1",
+          "features": [
+            "Lumen 全局光照",
+            "Nanite 高模",
+            "8K 贴图"
+          ],
+          "min_device_score": 80
+        },
+        {
+          "quality": "medium",
+          "quality_label": {
+            "zh": "标准",
+            "en": "Medium"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-craft/medium.pak",
+          "size_mb": 462,
+          "hash": "sha256:craft-medium-v1",
+          "features": [
+            "烘焙光照",
+            "中模",
+            "2K 贴图"
+          ],
+          "min_device_score": 50
+        },
+        {
+          "quality": "low",
+          "quality_label": {
+            "zh": "流畅",
+            "en": "Low"
+          },
+          "url": "https://cdn.example.com/ue/halls/hall-craft/low.pak",
+          "size_mb": 143,
+          "hash": "sha256:craft-low-v1",
+          "features": [
+            "简化光照",
+            "低模",
+            "1K 贴图"
+          ],
+          "min_device_score": 0
+        }
+      ],
+      "exhibits": [
+        {
+          "slug": "exhibit-yulu",
+          "name": {
+            "zh": "恩施玉露制作技艺",
+            "en": "Enshi Yulu Tea Making"
+          },
+          "heritage_slug": "ich-14616",
+          "virtual": {
+            "x": 3.2,
+            "y": 0.0,
+            "z": -3.0,
+            "yaw": 0.0
+          },
+          "physical": {
+            "zone": "2楼·传统技艺厅",
+            "x": 6.0,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-CRAF-01"
+        },
+        {
+          "slug": "exhibit-brick",
+          "name": {
+            "zh": "赵李桥砖茶制作技艺",
+            "en": "Zhaoliqiao Brick Tea Making"
+          },
+          "heritage_slug": "ich-14627",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -0.23,
+            "yaw": 120.0
+          },
+          "physical": {
+            "zone": "2楼·传统技艺厅",
+            "x": 8.4,
+            "y": 0.0,
+            "z": 6.2
+          },
+          "anchor_id": "A-CRAF-02"
+        },
+        {
+          "slug": "exhibit-diaojiao",
+          "name": {
+            "zh": "土家吊脚楼营造技艺",
+            "en": "Tujia Stilted House Building"
+          },
+          "heritage_slug": "ich-14732",
+          "virtual": {
+            "x": -1.6,
+            "y": 0.0,
+            "z": -5.77,
+            "yaw": 240.0
+          },
+          "physical": {
+            "zone": "2楼·传统技艺厅",
+            "x": 10.8,
+            "y": 0.0,
+            "z": 4.0
+          },
+          "anchor_id": "A-CRAF-03"
+        }
+      ],
+      "tours": [
+        {
+          "mode": "free",
+          "name": {
+            "zh": "自由漫游",
+            "en": "Free roam"
+          },
+          "waypoints": [],
+          "narration": []
+        },
+        {
+          "mode": "spirit",
+          "name": {
+            "zh": "小精灵导览",
+            "en": "Spirit guide"
+          },
+          "waypoints": [
+            "exhibit-yulu",
+            "exhibit-brick",
+            "exhibit-diaojiao"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-yulu",
+              "text": {
+                "zh": "精灵带你来到恩施玉露制作技艺前：恩施玉露、青砖茶、吊脚楼营造与铅锡刻镂，呈现从茶山到木构的技艺谱系。…",
+                "en": "The spirit leads you to Enshi Yulu Tea Making: Enshi Yulu tea, green brick tea, stilted-house building and …"
+              }
+            },
+            {
+              "at": "exhibit-brick",
+              "text": {
+                "zh": "精灵带你来到青砖茶制作技艺前：恩施玉露、青砖茶、吊脚楼营造与铅锡刻镂，呈现从茶山到木构的技艺谱系。…",
+                "en": "The spirit leads you to Green Brick Tea Making: Enshi Yulu tea, green brick tea, stilted-house building and …"
+              }
+            },
+            {
+              "at": "exhibit-diaojiao",
+              "text": {
+                "zh": "精灵带你来到土家吊脚楼营造技艺前：恩施玉露、青砖茶、吊脚楼营造与铅锡刻镂，呈现从茶山到木构的技艺谱系。…",
+                "en": "The spirit leads you to Tujia Stilted House Building: Enshi Yulu tea, green brick tea, stilted-house building and …"
+              }
+            }
+          ]
+        },
+        {
+          "mode": "auto",
+          "name": {
+            "zh": "自动精讲",
+            "en": "Auto narration"
+          },
+          "waypoints": [
+            "exhibit-yulu",
+            "exhibit-brick",
+            "exhibit-diaojiao"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-yulu",
+              "text": {
+                "zh": "传统技艺厅自动讲解开始：恩施玉露、青砖茶、吊脚楼营造与铅锡刻镂，呈现从茶山到木构的技艺谱系。",
+                "en": "Auto tour of Traditional Craft: Enshi Yulu tea, green brick tea, stilted-house building and lead-tin engraving."
+              }
+            }
+          ]
+        },
+        {
+          "mode": "scholar",
+          "name": {
+            "zh": "学者研读",
+            "en": "Scholar study"
+          },
+          "waypoints": [
+            "exhibit-yulu"
+          ],
+          "narration": [
+            {
+              "at": "exhibit-yulu",
+              "text": {
+                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
+                "en": "Study mode: open the official catalogue entry and archives."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

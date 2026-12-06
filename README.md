@@ -18,7 +18,7 @@
 | 文化地图 | **12 个博物馆/传习所/景区坐标**，按城市筛选，支持高德导航深链；坐标明确标注“近似定位” |
 | 我的行囊 | 收藏名录项目与文化坐标，本机持久化，可复制清单 / 导出 JSON |
 | 3D 数字展厅 | Three.js 程序化建模（青瓷莲瓣纹尊 / 曾侯乙式编钟 / 楚式漆器），拖动旋转、自动旋转、全屏 |
-| UE5 数字展厅 | **按需下载**资源包、三档画质分级、子关卡流送；APP↔UE 双向桥协议；统一坐标与精灵导览（见 `docs/UE-INTEGRATION.md`） |
+| UE5 数字展厅 | **8 个展厅 / 24 个展品点位**，按需下载资源包、三档画质分级、子关卡流送；APP↔UE 双向桥协议（REST + WebSocket）；签名下载、ETag 清单、OTA 更新与审计；统一坐标与精灵导览（见 `docs/UE-INTEGRATION.md`） |
 | 可信问答 | BM25 + 领域同义词检索，统一检索上传资料与 145 项名录；返回来源、置信度与“未收录”拒答 |
 | 资料知识库 | Word / Excel / PDF / 网页 / MP4 入库，自动抽取摘要、关键词、分类 |
 | 视频章节 | MP4 自动转写（ASR）、切分章节与知识点 |
@@ -145,6 +145,7 @@ pip install -r backend/requirements-dev.txt
 | `UE_STREAM_URL` / `UE_STREAM_NAME` / `UE_APP_PATH` / `UE_API_KEY` | 虚幻引擎渲染接入。UE 通过 Pixel Streaming 以服务形式运行，后端探测存活并向前端提供接入信息，前端据此把 3D 展示切换为虚幻引擎渲染。未配置或不可达时回退原有渲染 |
 | `UPLOAD_MAX_MB` / `VIDEO_MAX_MB` | 上传大小上限 |
 | `ADMIN_TOKEN` | 后台运维令牌；未配置时资源包更新接口返回 503 |
+| `ADMIN_RATE_LIMIT` / `ADMIN_RATE_WINDOW_SECONDS` | 写接口限流（默认 30 次 / 60 秒） |
 | `PACKAGE_SIGNING_KEY` | 资源包签名密钥（HMAC-SHA256）；未配置时用进程内临时密钥（仅开发） |
 | `PACKAGE_URL_TTL_SECONDS` | 签名下载链接有效期，默认 300 秒 |
 | `BRIDGE_SESSION_TTL_SECONDS` / `BRIDGE_MAX_SESSIONS` | 桥会话 TTL 与并发上限 |

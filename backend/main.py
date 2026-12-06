@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, File, Header, Query, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Header, Query, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,7 +21,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import agent, analytics, bridge, config, db, halls, heritage, llm, parsers, retrieval, unreal, video
+from . import agent, analytics, bridge, config, db, halls, heritage, llm, parsers, ratelimit, retrieval, unreal, video
 
 
 class ApiError(Exception):
@@ -45,6 +45,13 @@ def require_admin(authorization: str | None = Header(default=None, alias="Author
     if not token or not hmac.compare_digest(token, config.ADMIN_TOKEN):
         raise ApiError(401, "UNAUTHORIZED", "管理令牌无效")
     return "admin"
+
+
+def admin_rate_guard(request: Request) -> None:
+    """写接口限流：按客户端 IP 计数，超限返回 429。"""
+    client = request.client.host if request.client else "unknown"
+    if not ratelimit.allow(f"admin:{client}", limit=config.ADMIN_RATE_LIMIT, window_seconds=config.ADMIN_RATE_WINDOW):
+        raise ApiError(429, "RATE_LIMITED", "请求过于频繁，请稍后再试")
 
 
 @asynccontextmanager
@@ -106,6 +113,30 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def access_log_middleware(request: Request, call_next):
+    """结构化访问日志 + 请求 ID，便于排障与链路追踪。"""
+    import json as _json
+    import time as _time
+    import uuid as _uuid
+
+    request_id = request.headers.get("x-request-id") or _uuid.uuid4().hex[:16]
+    started = _time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((_time.perf_counter() - started) * 1000, 1)
+    response.headers["X-Request-ID"] = request_id
+    record = {
+        "ts": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+        "requestId": request_id,
+        "method": request.method,
+        "path": request.url.path,
+        "status": response.status_code,
+        "ms": elapsed_ms,
+    }
+    print("[access] " + _json.dumps(record, ensure_ascii=False), flush=True)
+    return response
 
 
 def _fix_binary_uploads(schema: dict[str, Any]) -> dict[str, Any]:
@@ -1303,6 +1334,7 @@ def admin_publish_package(
     quality: Literal["low", "medium", "high"],
     payload: PackagePublishRequest,
     actor: str = Depends(require_admin),
+    _: None = Depends(admin_rate_guard),
 ) -> dict[str, Any]:
     if halls.get_hall(slug) is None:
         raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
@@ -1336,6 +1368,7 @@ def admin_package_history(
     slug: str,
     limit: int = Query(default=20, ge=1, le=200),
     actor: str = Depends(require_admin),
+    _: None = Depends(admin_rate_guard),
 ) -> dict[str, Any]:
     if halls.get_hall(slug) is None:
         raise ApiError(404, "HALL_NOT_FOUND", "展厅不存在")
