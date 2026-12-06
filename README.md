@@ -20,7 +20,7 @@
 | 3D 数字展厅 | Three.js 程序化建模（青瓷莲瓣纹尊 / 曾侯乙式编钟 / 楚式漆器），拖动旋转、自动旋转、全屏 |
 | UE5 数字展厅 | **8 个展厅 / 24 个展品点位**，按需下载资源包、三档画质分级、子关卡流送；APP↔UE 双向桥协议（REST + WebSocket）；签名下载、ETag 清单、OTA 更新与审计；统一坐标与精灵导览（见 `docs/UE-INTEGRATION.md`） |
 | 可信问答 | BM25 + 领域同义词检索，统一检索上传资料与 145 项名录；返回来源、置信度与“未收录”拒答 |
-| 资料知识库 | Word / Excel / PDF / 网页 / MP4 入库，自动抽取摘要、关键词、分类 |
+| 资料知识库 | Word / Excel / PDF / 网页 / MP4 入库，自动抽取摘要、关键词、分类；已导入 **145 条官方非遗项目页**（中国非物质文化遗产网，28.9 万字 / 547 个检索块） |
 | 视频章节 | MP4 自动转写（ASR）、切分章节与知识点 |
 | 研究档案 | 结构化资料卡，可导出 JSON |
 | 明信片工坊 | 三套东方配色生成 SVG 明信片并下载 |
@@ -149,6 +149,22 @@ pip install -r backend/requirements-dev.txt
 | `PACKAGE_SIGNING_KEY` | 资源包签名密钥（HMAC-SHA256）；未配置时用进程内临时密钥（仅开发） |
 | `PACKAGE_URL_TTL_SECONDS` | 签名下载链接有效期，默认 300 秒 |
 | `BRIDGE_SESSION_TTL_SECONDS` / `BRIDGE_MAX_SESSIONS` | 桥会话 TTL 与并发上限 |
+
+## 项目状态
+
+- **已实现**：8 个展厅 / 24 个展品点位、分包与签名下载、ETag 清单、OTA 更新与审计、桥协议（REST + WebSocket）、统一坐标、精灵导览、145 条官方资料入库。
+- **未完成**：真实 CDN 对接、UE5 工程本体、真实 `.pak` 资源包、ASR 配置、移动端原生壳、多用户鉴权。
+- 完整清单与验收标准见 [`docs/UNFINISHED.md`](docs/UNFINISHED.md)。
+
+### 导入官方资料
+
+知识库数据存放在 `data/`（不入库）。新环境可一键重建：
+
+```bash
+python scripts/import-official.py --base http://127.0.0.1:8000/api
+```
+
+按原始 URL 去重，可重复执行；导入后后端会异步抽取摘要与关键词。
 
 ## 主要 API
 
