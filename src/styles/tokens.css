@@ -1,0 +1,193 @@
+/* ============================================================================
+   Material Design 3 设计令牌
+   ----------------------------------------------------------------------------
+   颜色角色 / 字体阶梯 / 形状 / 高度 / 动效，全部按 M3 规范命名。
+   默认深色主题（贴合沉浸式展厅），可通过 <html data-theme="light"> 切换。
+   种子色取荆楚玉色（teal），保留文化识别度。
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 主色 ---- */
+  --md-sys-color-primary: #4fd9da;
+  --md-sys-color-on-primary: #003737;
+  --md-sys-color-primary-container: #004f50;
+  --md-sys-color-on-primary-container: #9cf1f2;
+  --md-sys-color-inverse-primary: #00696b;
+
+  /* ---- 次色 ---- */
+  --md-sys-color-secondary: #b0cccb;
+  --md-sys-color-on-secondary: #1b3534;
+  --md-sys-color-secondary-container: #324b4a;
+  --md-sys-color-on-secondary-container: #cce8e7;
+
+  /* ---- 第三色（楚金） ---- */
+  --md-sys-color-tertiary: #d4c08a;
+  --md-sys-color-on-tertiary: #3e2e0a;
+  --md-sys-color-tertiary-container: #57441d;
+  --md-sys-color-on-tertiary-container: #f0dfb8;
+
+  /* ---- 错误 ---- */
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  /* ---- 表面与背景 ---- */
+  --md-sys-color-background: #0e1514;
+  --md-sys-color-on-background: #dde4e3;
+  --md-sys-color-surface: #0e1514;
+  --md-sys-color-on-surface: #dde4e3;
+  --md-sys-color-surface-variant: #3f4948;
+  --md-sys-color-on-surface-variant: #bec9c8;
+  --md-sys-color-surface-dim: #0e1514;
+  --md-sys-color-surface-bright: #343b3a;
+
+  --md-sys-color-surface-container-lowest: #090f0f;
+  --md-sys-color-surface-container-low: #161d1d;
+  --md-sys-color-surface-container: #1a2121;
+  --md-sys-color-surface-container-high: #242b2b;
+  --md-sys-color-surface-container-highest: #2f3636;
+
+  --md-sys-color-inverse-surface: #dde4e3;
+  --md-sys-color-inverse-on-surface: #2e3131;
+
+  --md-sys-color-outline: #889392;
+  --md-sys-color-outline-variant: #3f4948;
+
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  /* ---- 状态层不透明度（M3 state layer） ---- */
+  --md-state-hover: 0.08;
+  --md-state-focus: 0.10;
+  --md-state-pressed: 0.10;
+  --md-state-dragged: 0.16;
+
+  /* ---- 字体 ---- */
+  --md-ref-typeface-plain: Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --md-ref-typeface-brand: Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --md-ref-typeface-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --md-sys-typescale-display-large-size: 57px;
+  --md-sys-typescale-display-large-line: 64px;
+  --md-sys-typescale-display-medium-size: 45px;
+  --md-sys-typescale-display-medium-line: 52px;
+  --md-sys-typescale-display-small-size: 36px;
+  --md-sys-typescale-display-small-line: 44px;
+
+  --md-sys-typescale-headline-large-size: 32px;
+  --md-sys-typescale-headline-large-line: 40px;
+  --md-sys-typescale-headline-medium-size: 28px;
+  --md-sys-typescale-headline-medium-line: 36px;
+  --md-sys-typescale-headline-small-size: 24px;
+  --md-sys-typescale-headline-small-line: 32px;
+
+  --md-sys-typescale-title-large-size: 22px;
+  --md-sys-typescale-title-large-line: 28px;
+  --md-sys-typescale-title-medium-size: 16px;
+  --md-sys-typescale-title-medium-line: 24px;
+  --md-sys-typescale-title-small-size: 14px;
+  --md-sys-typescale-title-small-line: 20px;
+
+  --md-sys-typescale-body-large-size: 16px;
+  --md-sys-typescale-body-large-line: 24px;
+  --md-sys-typescale-body-medium-size: 14px;
+  --md-sys-typescale-body-medium-line: 20px;
+  --md-sys-typescale-body-small-size: 12px;
+  --md-sys-typescale-body-small-line: 16px;
+
+  --md-sys-typescale-label-large-size: 14px;
+  --md-sys-typescale-label-large-line: 20px;
+  --md-sys-typescale-label-medium-size: 12px;
+  --md-sys-typescale-label-medium-line: 16px;
+  --md-sys-typescale-label-small-size: 11px;
+  --md-sys-typescale-label-small-line: 16px;
+
+  /* ---- 形状（M3 shape scale） ---- */
+  --md-sys-shape-corner-none: 0;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 999px;
+
+  /* ---- 高度（M3 elevation，深色主题） ---- */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px rgba(0, 0, 0, .30), 0 1px 3px 1px rgba(0, 0, 0, .15);
+  --md-sys-elevation-level2: 0 1px 2px rgba(0, 0, 0, .30), 0 2px 6px 2px rgba(0, 0, 0, .15);
+  --md-sys-elevation-level3: 0 1px 3px rgba(0, 0, 0, .30), 0 4px 8px 3px rgba(0, 0, 0, .15);
+  --md-sys-elevation-level4: 0 2px 3px rgba(0, 0, 0, .30), 0 6px 10px 4px rgba(0, 0, 0, .15);
+  --md-sys-elevation-level5: 0 4px 4px rgba(0, 0, 0, .30), 0 8px 12px 6px rgba(0, 0, 0, .15);
+
+  /* ---- 动效（M3 motion） ---- */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-linear: cubic-bezier(0, 0, 1, 1);
+  --md-sys-motion-duration-short: 150ms;
+  --md-sys-motion-duration-medium: 250ms;
+  --md-sys-motion-duration-long: 400ms;
+
+  /* ---- 布局尺寸 ---- */
+  --md-comp-top-app-bar-height: 64px;
+  --md-comp-icon-button-size: 40px;
+  --md-comp-touch-target: 48px;
+}
+
+/* ============================================================================
+   浅色主题
+   ========================================================================== */
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --md-sys-color-primary: #00696b;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #9cf1f2;
+  --md-sys-color-on-primary-container: #002020;
+  --md-sys-color-inverse-primary: #4fd9da;
+
+  --md-sys-color-secondary: #4a6363;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #cce8e7;
+  --md-sys-color-on-secondary-container: #051f1f;
+
+  --md-sys-color-tertiary: #7a5c2e;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #f0dfb8;
+  --md-sys-color-on-tertiary-container: #2c1e05;
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-background: #f8fbfa;
+  --md-sys-color-on-background: #191c1c;
+  --md-sys-color-surface: #f8fbfa;
+  --md-sys-color-on-surface: #191c1c;
+  --md-sys-color-surface-variant: #dae5e4;
+  --md-sys-color-on-surface-variant: #3f4948;
+  --md-sys-color-surface-dim: #d9dcdb;
+  --md-sys-color-surface-bright: #f8fbfa;
+
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f2f6f5;
+  --md-sys-color-surface-container: #eceff0;
+  --md-sys-color-surface-container-high: #e6eae9;
+  --md-sys-color-surface-container-highest: #e0e4e3;
+
+  --md-sys-color-inverse-surface: #2e3131;
+  --md-sys-color-inverse-on-surface: #eff1f0;
+
+  --md-sys-color-outline: #6f7979;
+  --md-sys-color-outline-variant: #bec9c8;
+
+  --md-sys-elevation-level1: 0 1px 2px rgba(0, 0, 0, .14), 0 1px 3px 1px rgba(0, 0, 0, .08);
+  --md-sys-elevation-level2: 0 1px 2px rgba(0, 0, 0, .14), 0 2px 6px 2px rgba(0, 0, 0, .08);
+  --md-sys-elevation-level3: 0 1px 3px rgba(0, 0, 0, .14), 0 4px 8px 3px rgba(0, 0, 0, .08);
+  --md-sys-elevation-level4: 0 2px 3px rgba(0, 0, 0, .14), 0 6px 10px 4px rgba(0, 0, 0, .08);
+  --md-sys-elevation-level5: 0 4px 4px rgba(0, 0, 0, .14), 0 8px 12px 6px rgba(0, 0, 0, .08);
+}

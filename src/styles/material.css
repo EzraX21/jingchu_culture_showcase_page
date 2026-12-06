@@ -1,0 +1,1599 @@
+/* ============================================================================
+   Material Design 3 视觉层
+   ----------------------------------------------------------------------------
+   加载顺序：tokens.css -> legacy.css -> material.css
+   legacy.css 保留布局（grid/flex/尺寸），本文件负责颜色、形状、高度、字体。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. 把旧变量重映射到 M3 颜色角色
+   ------------------------------------------------------------------------- */
+:root {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-background);
+  font-family: var(--md-ref-typeface-plain);
+  --bg: var(--md-sys-color-background);
+  --panel: var(--md-sys-color-surface-container);
+  --panel-deep: var(--md-sys-color-surface-container-high);
+  --jade: var(--md-sys-color-primary);
+  --jade-bright: var(--md-sys-color-primary);
+  --jade-dim: var(--md-sys-color-outline);
+  --gold: var(--md-sys-color-tertiary);
+  --ivory: var(--md-sys-color-on-surface);
+  --muted: var(--md-sys-color-on-surface-variant);
+  --line: var(--md-sys-color-outline-variant);
+  --serif: var(--md-ref-typeface-brand);
+}
+
+/* ---------------------------------------------------------------------------
+   2. 基础
+   ------------------------------------------------------------------------- */
+html {
+  background: var(--md-sys-color-background);
+}
+
+body {
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--md-sys-color-outline);
+}
+
+.app-shell {
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* 去掉旧的装饰性光斑与云纹，Material 用色调表面表达层次 */
+.app-shell::before,
+.ambient,
+.cloud-pattern {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   3. 顶部应用栏（M3 Top App Bar · small）
+   ------------------------------------------------------------------------- */
+.site-header {
+  height: var(--md-comp-top-app-bar-height);
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.site-header::after {
+  display: none;
+}
+
+.brand {
+  color: var(--md-sys-color-on-surface);
+}
+
+.brand-seal {
+  width: 40px;
+  height: 40px;
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: none;
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.brand-seal::before,
+.brand-seal i {
+  display: none;
+}
+
+.brand strong {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+
+.brand small {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  letter-spacing: 0.5px;
+}
+
+.main-nav button {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  letter-spacing: 0.1px;
+  border-radius: var(--md-sys-shape-corner-small);
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.main-nav button:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.main-nav button.active {
+  color: var(--md-sys-color-primary);
+}
+
+.main-nav button.active::after {
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.connection {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.connection i,
+.demo-mode i {
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+.connection.offline {
+  color: var(--md-sys-color-error);
+}
+
+.connection.offline i {
+  background: var(--md-sys-color-error);
+  box-shadow: none;
+}
+
+/* M3 图标按钮 */
+.icon-button,
+.language-menu-trigger {
+  width: var(--md-comp-icon-button-size);
+  height: var(--md-comp-icon-button-size);
+  color: var(--md-sys-color-on-surface-variant);
+  border: none;
+  background: transparent;
+  border-radius: var(--md-sys-shape-corner-full);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.icon-button:hover,
+.language-menu-trigger:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+  border-color: transparent;
+}
+
+.icon-button:active,
+.language-menu-trigger:active {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-pressed), transparent);
+}
+
+.language-menu-trigger.open {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-color: transparent;
+}
+
+.presentation-toggle {
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.presentation-toggle:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.presentation-toggle.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-color: transparent;
+}
+
+/* M3 菜单 */
+.language-menu-list {
+  background: var(--md-sys-color-surface-container-high);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: var(--md-sys-elevation-level2);
+  padding: 8px 0;
+  backdrop-filter: none;
+}
+
+.language-menu-list button {
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  min-height: 40px;
+}
+
+.language-menu-list button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.language-menu-list button.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.language-menu-short {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.language-menu-check {
+  color: var(--md-sys-color-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   4. 导航标签（M3 Primary Tabs）
+   ------------------------------------------------------------------------- */
+.discovery-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  margin: 0 0 24px;
+  border: none;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+}
+
+.discovery-tabs button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0 0;
+  background: transparent;
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.discovery-tabs button > svg {
+  color: inherit;
+}
+
+.discovery-tabs button > b {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: 500;
+  padding: 0 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.discovery-tabs button:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+  border-color: transparent;
+}
+
+.discovery-tabs button.active {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+  border-color: transparent;
+}
+
+.discovery-tabs button.active > svg {
+  color: var(--md-sys-color-primary);
+}
+
+.discovery-tabs button.active > b {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+}
+
+.discovery-tabs button.active::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 3px;
+  border-radius: var(--md-sys-shape-corner-full) var(--md-sys-shape-corner-full) 0 0;
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------
+   5. 排版
+   ------------------------------------------------------------------------- */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--md-ref-typeface-brand);
+  color: var(--md-sys-color-on-surface);
+  letter-spacing: 0;
+}
+
+.hero-heading h1 {
+  color: var(--md-sys-color-on-surface);
+  font-size: clamp(32px, 3vw, var(--md-sys-typescale-display-small-size));
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  text-shadow: none;
+}
+
+.hero-heading h1 em {
+  color: var(--md-sys-color-primary);
+  font-style: normal;
+}
+
+.hero-tagline,
+.hero-heading p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line);
+}
+
+.eyebrow {
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.eyebrow > span {
+  background: var(--md-sys-color-primary);
+}
+
+.hero-metrics > div {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hero-metrics strong {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-plain);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------------
+   6. 按钮
+   ------------------------------------------------------------------------- */
+/* Filled 按钮 */
+.text-button,
+.hall-download-btn,
+.heritage-more,
+.map-actions button,
+.detail-listen,
+.pouch-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 24px;
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.text-button:hover,
+.hall-download-btn:hover,
+.heritage-more:hover,
+.map-actions button:hover,
+.detail-listen:hover,
+.pouch-copy:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) var(--md-state-hover), var(--md-sys-color-primary));
+  box-shadow: var(--md-sys-elevation-level1);
+}
+
+/* Tonal 按钮 */
+.favorite-button,
+.inspiration-button,
+.listen-button,
+.footer-ops,
+.hall-ghost,
+.lib-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.favorite-button:hover,
+.inspiration-button:hover,
+.listen-button:hover,
+.footer-ops:hover,
+.hall-ghost:hover,
+.lib-ghost:hover {
+  box-shadow: var(--md-sys-elevation-level1);
+  border-color: transparent;
+}
+
+.listen-button.playing {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+}
+
+/* Outlined 按钮 */
+.hall-leave,
+.lib-danger,
+.map-actions button.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  color: var(--md-sys-color-error);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+}
+
+.hall-leave:hover,
+.lib-danger:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) var(--md-state-hover), transparent);
+  border-color: var(--md-sys-color-error);
+}
+
+/* 文本按钮 */
+.lib-hint button,
+.map-hint button {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  padding: 6px 10px;
+}
+
+.lib-hint button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) var(--md-state-hover), transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   7. 卡片
+   ------------------------------------------------------------------------- */
+.feature-card,
+.hall-card,
+.heritage-card,
+.inheritor-card,
+.lib-item,
+.ops-block,
+.pouch-item,
+.audience-strip button,
+.archive-card,
+.map-sidebar,
+.map-main,
+.guide-panel,
+.experience-panel,
+.museum-panel,
+.hall-detail,
+.hall-side-block,
+.lib-card,
+.lib-detail,
+.lib-chapter-list article,
+.lib-chunks article,
+.lib-history article,
+.lib-mini-chapters > div {
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.feature-card:hover,
+.hall-card:hover,
+.heritage-card:hover,
+.inheritor-card:hover,
+.lib-item:hover,
+.audience-strip button:hover {
+  background: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-outline);
+  box-shadow: var(--md-sys-elevation-level1);
+}
+
+.feature-card.selected,
+.hall-card.active,
+.lib-item.selected,
+.heritage-card.active {
+  background: var(--md-sys-color-secondary-container);
+  border-color: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+.hall-card.active .hall-card-state.ok {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: transparent;
+}
+
+/* 卡片内文字 */
+.feature-copy strong,
+.hall-card strong,
+.heritage-card-main strong,
+.inheritor-main strong,
+.lib-item-main strong,
+.pouch-item strong {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.feature-copy small,
+.hall-card small,
+.heritage-card-main small,
+.inheritor-main small,
+.lib-item-main small,
+.pouch-item small,
+.hall-card-level {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.lib-item-main p,
+.heritage-summary,
+.hall-lead,
+.hall-detail-head p,
+.section-lead {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
+
+.hall-card-top em,
+.feature-index,
+.inheritor-index {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.feature-icon,
+.audience-icon {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+}
+
+.feature-arrow,
+.hall-card-arrow,
+.inheritor-arrow {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------------------
+   8. 输入框（M3 Outlined Text Field）
+   ------------------------------------------------------------------------- */
+.lib-search,
+.heritage-search,
+.heritage-region,
+.chat-input,
+.lib-url-row,
+.map-city-strip,
+.hall-quality-row select,
+.lib-toolbar select {
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.lib-search:focus-within,
+.heritage-search:focus-within,
+.chat-input:focus-within,
+.lib-url-row:focus-within {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.lib-search input,
+.heritage-search input,
+.heritage-region input,
+.heritage-region select,
+.chat-input input,
+.lib-url-row input,
+.map-city-strip input {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-body-large-size);
+  background: transparent;
+}
+
+.lib-search input::placeholder,
+.heritage-search input::placeholder,
+.chat-input input::placeholder,
+.lib-url-row input::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-search svg,
+.heritage-search svg,
+.chat-input svg,
+.lib-url-row svg {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-search button[type="submit"],
+.lib-url-row button {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  padding: 6px 12px;
+}
+
+.lib-search button[type="submit"]:hover,
+.lib-url-row button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) var(--md-state-hover), transparent);
+}
+
+.chat-input button[type="submit"] {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* ---------------------------------------------------------------------------
+   9. 芯片（M3 Chips）
+   ------------------------------------------------------------------------- */
+.lib-keywords i,
+.hall-package-features i,
+.heritage-category,
+.map-tags span,
+.lib-item-side em,
+.hall-card-state,
+.hall-auto-tag,
+.digital-badge,
+.detail-eyebrow,
+.record-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.lib-keywords i {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-color: transparent;
+}
+
+.hall-quality-chip,
+.hall-modes button,
+.lib-tabs button,
+.theme-options button,
+.color-options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.hall-quality-chip:hover,
+.hall-modes button:hover,
+.lib-tabs button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.hall-quality-chip.active,
+.hall-modes button.active,
+.lib-tabs button.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-color: transparent;
+}
+
+.hall-quality-chip small {
+  color: inherit;
+  opacity: 0.7;
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+/* ---------------------------------------------------------------------------
+   10. 对话框 / 弹层（M3 Dialog）
+   ------------------------------------------------------------------------- */
+.modal,
+.library-modal,
+.archive-modal,
+.masters-modal,
+.ops-modal,
+.pouch-modal,
+.postcard-modal,
+.restore-modal,
+.heritage-detail {
+  background: var(--md-sys-color-surface-container-high);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  box-shadow: var(--md-sys-elevation-level3);
+  color: var(--md-sys-color-on-surface);
+}
+
+.modal-backdrop,
+.heritage-detail-backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+  backdrop-filter: none;
+}
+
+.modal-close {
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.modal-close:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.modal-eyebrow {
+  color: var(--md-sys-color-primary);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.modal h2,
+.modal-lead {
+  color: var(--md-sys-color-on-surface);
+}
+
+.modal-lead {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
+
+.modal-footer {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ---------------------------------------------------------------------------
+   11. 提示条（M3 Snackbar）
+   ------------------------------------------------------------------------- */
+.toast {
+  color: var(--md-sys-color-inverse-on-surface);
+  background: var(--md-sys-color-inverse-surface);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  box-shadow: var(--md-sys-elevation-level3);
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+/* ---------------------------------------------------------------------------
+   12. 聊天气泡
+   ------------------------------------------------------------------------- */
+.chat-message p {
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
+
+.chat-message.assistant p {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-extra-small);
+}
+
+.chat-message.user p {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-large);
+}
+
+.message-avatar {
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.chat-citations span,
+.chat-evidence {
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.chat-notice {
+  color: var(--md-sys-color-tertiary);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.thinking {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.thinking i {
+  background: var(--md-sys-color-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   13. 展厅模块
+   ------------------------------------------------------------------------- */
+.hall-stage {
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.hall-stage.live {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+.hall-stage-bar {
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.hall-stage-canvas {
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent), transparent 62%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent) 0 1px, transparent 1px 40px),
+    var(--md-sys-color-surface-container-lowest);
+}
+
+.hall-anchor {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: var(--md-sys-elevation-level1);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.hall-anchor:hover {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-surface);
+}
+
+.hall-anchor.active {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-color: transparent;
+}
+
+.hall-anchor em {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-anchor.active em {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.hall-stage-overlay {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 45%, transparent);
+}
+
+.hall-stage-overlay button {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+  box-shadow: var(--md-sys-elevation-level2);
+}
+
+.hall-streaming {
+  background: var(--md-sys-color-surface-container);
+  border-left: 3px solid var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.hall-streaming-child {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-package {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.hall-package-hash {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-downloaded {
+  color: var(--md-sys-color-primary);
+}
+
+.hall-progress-bar {
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.hall-progress-bar b {
+  background: var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.hall-progress small,
+.hall-signed-note {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-error,
+.lib-error,
+.heritage-error,
+.ops-error {
+  color: var(--md-sys-color-on-error-container);
+  background: var(--md-sys-color-error-container);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.hall-device-item {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hall-device-item strong {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-plain);
+  font-weight: 500;
+}
+
+.hall-event-log li {
+  color: var(--md-sys-color-on-surface-variant);
+  border-left: 2px solid var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-focus a {
+  color: var(--md-sys-color-primary);
+}
+
+.hall-focus em {
+  color: var(--md-sys-color-on-tertiary-container);
+  background: var(--md-sys-color-tertiary-container);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.hall-coord-table > div {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container);
+}
+
+.hall-coord-table strong {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-anchor-list li {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hall-anchor-list code {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.hall-route li {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hall-route strong {
+  color: var(--md-sys-color-on-surface);
+}
+
+.hall-route small {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hall-modes button {
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.hall-side-block h4 {
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.hall-side-block h4 svg {
+  color: var(--md-sys-color-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   14. 资料库
+   ------------------------------------------------------------------------- */
+.lib-tabs {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.lib-upload {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+}
+
+.lib-icon {
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+}
+
+.lib-icon:hover {
+  color: var(--md-sys-color-on-surface);
+  border-color: var(--md-sys-color-outline);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.lib-status {
+  background: var(--md-sys-color-outline);
+}
+
+.lib-status.ready {
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+.lib-status.pending,
+.lib-status.extracting {
+  background: var(--md-sys-color-tertiary);
+  box-shadow: none;
+}
+
+.lib-status.error {
+  background: var(--md-sys-color-error);
+}
+
+.lib-meta > div {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.lib-meta span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  letter-spacing: 0.5px;
+}
+
+.lib-meta strong {
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-body-small-size);
+  font-weight: 500;
+}
+
+.lib-meta strong.ok {
+  color: var(--md-sys-color-primary);
+}
+
+.lib-meta strong.warn {
+  color: var(--md-sys-color-tertiary);
+}
+
+.lib-stat-grid > div {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.lib-stat-grid strong {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-plain);
+  font-weight: 500;
+  font-size: var(--md-sys-typescale-headline-small-size);
+}
+
+.lib-stat-grid span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.lib-service-list li {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface);
+}
+
+.lib-service-list li span {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-service-list li strong {
+  color: var(--md-sys-color-on-surface);
+}
+
+.lib-service-list li em {
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.lib-service-list li em.warn {
+  color: var(--md-sys-color-on-tertiary-container);
+  background: var(--md-sys-color-tertiary-container);
+  border-color: transparent;
+}
+
+.lib-types i {
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.lib-types b {
+  background: var(--md-sys-color-primary);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.lib-types em {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-plain);
+}
+
+.lib-types > div {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-empty {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-hint {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.lib-chunks p,
+.lib-summary,
+.lib-mini-chapters small,
+.lib-chapter-list p,
+.lib-chapter-list small,
+.lib-history p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-chunks article > span,
+.lib-history header span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.lib-history header strong,
+.lib-chapter-list h4,
+.lib-mini-chapters strong {
+  color: var(--md-sys-color-on-surface);
+}
+
+.lib-detail-head h3 {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.lib-detail-head small {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.lib-mini-chapters > div {
+  border-left: 3px solid var(--md-sys-color-primary);
+  border-radius: 0 var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0;
+}
+
+.lib-mini-chapters > div > span {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+/* ---------------------------------------------------------------------------
+   15. 非遗图鉴 / 传承人 / 地图
+   ------------------------------------------------------------------------- */
+.heritage-toolbar,
+.inheritors-section,
+.map-section {
+  color: var(--md-sys-color-on-surface);
+}
+
+.heritage-category,
+.map-tags span {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-color: transparent;
+}
+
+.heritage-code,
+.inheritor-index {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.heritage-meta,
+.map-address,
+.map-source,
+.detail-source,
+.detail-facts span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.inheritor-avatar {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.hubei-map {
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.hubei-city {
+  color: var(--md-sys-color-on-surface-variant);
+  fill: var(--md-sys-color-surface-container-high);
+  stroke: var(--md-sys-color-outline-variant);
+}
+
+.hubei-city.active {
+  fill: var(--md-sys-color-primary-container);
+  stroke: var(--md-sys-color-primary);
+}
+
+.map-marker,
+.marker-dot {
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+}
+
+.marker-pulse {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+}
+
+.marker-label {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: var(--md-sys-elevation-level1);
+}
+
+.map-legend {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------------------
+   16. 悬浮精灵（M3 FAB + 面板）
+   ------------------------------------------------------------------------- */
+.spirit-fab {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-radius: var(--md-sys-shape-corner-large);
+  box-shadow: var(--md-sys-elevation-level3);
+}
+
+.spirit-panel {
+  background: var(--md-sys-color-surface-container-high);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-large);
+  box-shadow: var(--md-sys-elevation-level3);
+  color: var(--md-sys-color-on-surface);
+}
+
+.spirit-title,
+.spirit-guide {
+  color: var(--md-sys-color-on-surface);
+}
+
+.spirit-footnote {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.spirit-control {
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.spirit-control:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.spirit-orb {
+  background: var(--md-sys-color-primary-container);
+}
+
+.fab-rings i,
+.orbit {
+  border-color: var(--md-sys-color-primary);
+}
+
+.volume-range {
+  accent-color: var(--md-sys-color-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   17. 页脚
+   ------------------------------------------------------------------------- */
+.site-footer {
+  color: var(--md-sys-color-on-surface-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.site-footer span,
+.site-footer p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------------------
+   18. 演示模式（放大字号）
+   ------------------------------------------------------------------------- */
+.app-shell.presentation {
+  font-size: var(--md-sys-typescale-body-large-size);
+}
+
+.app-shell.presentation .site-header {
+  height: 72px;
+}
+
+.app-shell.presentation .discovery-tabs button {
+  min-height: 56px;
+  font-size: var(--md-sys-typescale-title-medium-size);
+}
+
+/* ---------------------------------------------------------------------------
+   19. 主题切换按钮
+   ------------------------------------------------------------------------- */
+.theme-toggle {
+  width: var(--md-comp-icon-button-size);
+  height: var(--md-comp-icon-button-size);
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.theme-toggle:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   20. 降低动效偏好
+   ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   21. 浅色主题文字修正（旧样式写死的浅色文字）
+   ------------------------------------------------------------------------- */
+.panel-heading h2 {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.panel-heading p,
+.panel-heading > div > p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  letter-spacing: 0;
+}
+
+.panel-heading > svg,
+.diamond-icon {
+  color: var(--md-sys-color-primary);
+}
+
+.panel-heading {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.guide-profile strong {
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.guide-profile span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.guide-profile > svg {
+  color: var(--md-sys-color-primary);
+}
+
+.guide-hint {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+}
+
+.artifact-narrative {
+  background: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.artifact-narrative > p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: 1.6;
+}
+
+.narrative-heading > span {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-title-small-size);
+}
+
+.narrative-heading > i {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: var(--md-sys-typescale-label-small-size);
+  letter-spacing: 0;
+}
+
+.audience-strip small {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  letter-spacing: 0.5px;
+}
+
+.audience-strip strong {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-title-small-size);
+  font-weight: 500;
+}
+
+.audience-strip p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+  white-space: normal;
+}
+
+.audience-strip > button > svg {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.section-heading h2 {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.section-heading h2 em {
+  color: var(--md-sys-color-tertiary);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  font-family: var(--md-ref-typeface-plain);
+}
+
+.section-lead {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 3D 展厅视口保持深色媒体面，其上文字维持浅色 */
+.museum-stage .stage-caption h2,
+.museum-stage .stage-caption p,
+.museum-stage .artifact-serial,
+.museum-stage .drag-hint,
+.film-overlay > strong,
+.film-overlay > small,
+.film-overlay > span {
+  color: #f0eee2;
+}
+
+.museum-stage .stage-caption p,
+.museum-stage .drag-hint,
+.museum-stage .artifact-serial {
+  color: rgba(240, 238, 226, 0.78);
+}

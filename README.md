@@ -28,6 +28,18 @@
 | 非遗悬浮精灵 | 浮动讲解 widget（音量 / 氛围光 / 唤醒） |
 | PWA | 生产构建注册 Service Worker，离线缓存名录/坐标与应用外壳 |
 
+## 界面设计
+
+界面遵循 **Material Design 3**：
+
+- 设计令牌集中在 `src/styles/tokens.css`（颜色角色 / 字体阶梯 / 形状 / 高度 / 动效），
+  以荆楚玉色为种子色，提供深色与浅色两套完整配色。
+- `src/styles/legacy.css` 保留布局规则（grid/flex/尺寸），`src/styles/material.css`
+  在其上套 Material 视觉层，避免布局回归。
+- 组件规范：M3 顶栏、Primary Tabs、Elevated/Filled 卡片、Filled/Tonal/Outlined 按钮、
+  Outlined 输入框、Chips、28dp 圆角对话框、Snackbar、FAB。
+- 顶栏右侧可切换深浅色主题，选择写入 `localStorage` 持久化。
+
 ## 技术栈
 
 - **前端**：React 19 + TypeScript + Vite 6 + Three.js + lucide-react

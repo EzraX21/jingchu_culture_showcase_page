@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
-  ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2,
+  ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2, Moon, Sun,
   GraduationCap, Headphones, Map, MapPin, Maximize2, Pause, Play, Type, UserRound,
   RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
@@ -77,6 +77,11 @@ export default function App() {
     const stored = window.localStorage.getItem('jingchu-presentation')
     if (stored !== null) return stored === '1'
     return window.innerWidth >= 1440
+  })
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window === 'undefined') return 'dark'
+    const stored = window.localStorage.getItem('jingchu-theme')
+    return stored === 'light' ? 'light' : 'dark'
   })
   const favorites = useFavorites()
   const museumRef = useRef<HTMLElement>(null)
@@ -174,6 +179,11 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem('jingchu-presentation', presentation ? '1' : '0')
   }, [presentation])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('jingchu-theme', theme)
+  }, [theme])
 
   useEffect(() => {
     const onHashChange = () => setActiveTab(readTab())
@@ -280,6 +290,15 @@ export default function App() {
           </button>
           <button className={`presentation-toggle ${presentation ? 'active' : ''}`} onClick={() => setPresentation((value) => !value)} aria-pressed={presentation} title={language === 'zh' ? '大屏演示字号' : 'Large-screen presentation text'}>
             <Type size={15} /><span>{language === 'zh' ? '演示' : 'PRESENT'}</span>
+          </button>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))}
+            aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+            title={theme === 'dark' ? '浅色主题' : '深色主题'}
+          >
+            {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
           </button>
           <LanguageMenu language={language} onChange={changeLanguage} />
         </div>
