@@ -1,5 +1,6 @@
 fastapi>=0.115
 uvicorn>=0.32
+websockets>=13  # uvicorn 的 WebSocket 支持（APP↔UE 实时桥）
 python-multipart>=0.0.9
 python-docx>=1.1
 openpyxl>=3.1
