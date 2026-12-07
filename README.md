@@ -49,7 +49,9 @@
   在其上套 Material 视觉层，避免布局回归。
 - 组件规范：M3 顶栏、Primary Tabs、Elevated/Filled 卡片、Filled/Tonal/Outlined 按钮、
   Outlined 输入框、Chips、28dp 圆角对话框、Snackbar、FAB。
-- 顶栏右侧可切换深浅色主题，选择写入 `localStorage` 持久化。
+- **5 套配色**：玉青（默认）/ 楚漆 / 编钟 / 汉绣 / 玄墨，每套都有深色与浅色两版，共 10 种组合。
+  顶栏调色盘图标切换，选择写入 `localStorage`；已用脚本审计 10 种组合的正文对比度，均无低于 2.2 的文字。
+- 顶栏右侧另有深浅色切换。
 
 ### 导航层级
 

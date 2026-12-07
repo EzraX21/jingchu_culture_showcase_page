@@ -11,6 +11,7 @@ import AskPage from './components/AskPage'
 import Catalogue from './components/Catalogue'
 import CitationTool from './components/CitationTool'
 import NavRail, { type PaneId } from './components/NavRail'
+import PalettePicker, { readPalette, type PaletteId } from './components/PalettePicker'
 import Curator from './components/Curator'
 import ExhibitionHalls from './components/ExhibitionHalls'
 import LanguageMenu from './components/LanguageMenu'
@@ -120,6 +121,7 @@ export default function App() {
     if (stored !== null) return stored === '1'
     return window.innerWidth >= 1440
   })
+  const [palette, setPalette] = useState<PaletteId>(() => readPalette())
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark'
     const stored = window.localStorage.getItem('jingchu-theme')
@@ -226,6 +228,11 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     window.localStorage.setItem('jingchu-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    window.localStorage.setItem('jingchu-palette', palette)
+  }, [palette])
 
   useEffect(() => {
     const onHashChange = () => setPane(readPane())
@@ -347,6 +354,7 @@ export default function App() {
           <button className={`presentation-toggle ${presentation ? 'active' : ''}`} onClick={() => setPresentation((value) => !value)} aria-pressed={presentation} title={language === 'zh' ? '大屏演示字号' : 'Large-screen presentation text'}>
             <Type size={15} /><span>{language === 'zh' ? '演示' : 'PRESENT'}</span>
           </button>
+          <PalettePicker language={language} palette={palette} onChange={setPalette} />
           <button
             type="button"
             className="theme-toggle"
