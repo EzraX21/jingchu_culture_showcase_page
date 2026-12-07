@@ -2783,3 +2783,95 @@ main#top > .curator {
     border-radius: var(--md-sys-shape-corner-large);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   32. 可折叠目录式导航
+   ------------------------------------------------------------------------- */
+.nav-rail {
+  transition: flex-basis var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard),
+              padding var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard);
+}
+
+.rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 12px;
+}
+
+.rail-brand {
+  padding: 0;
+  min-width: 0;
+}
+
+.rail-collapse {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.rail-collapse:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+/* 收起态：只留图标 */
+.nav-rail.collapsed {
+  flex-basis: 76px;
+  padding: 12px 8px;
+}
+
+.nav-rail.collapsed .rail-head {
+  justify-content: center;
+  padding: 2px 0 12px;
+}
+
+.nav-rail.collapsed .rail-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.nav-rail.collapsed .rail-group {
+  gap: 4px;
+}
+
+/* 分组标题作为目录开关 */
+.rail-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 26px;
+  margin: 0 0 3px;
+  padding: 0 10px 0 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-small);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  text-align: left;
+}
+
+.rail-group-label:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.rail-group-caret {
+  flex: 0 0 auto;
+  transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.rail-group.closed .rail-group-caret {
+  transform: rotate(-90deg);
+}
