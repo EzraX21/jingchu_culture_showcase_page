@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
+  ArrowDownToLine, ArrowRight, AudioLines, Bookmark, BookOpen, Box, Boxes,
   ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Moon, Sun,
   GraduationCap, Headphones, Maximize2, Pause, Play, Type,
-  Route, RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
+  RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
 import AcousticLab from './components/AcousticLab'
 import AskPage from './components/AskPage'
 import Catalogue from './components/Catalogue'
+import CitationTool from './components/CitationTool'
+import NavRail, { type PaneId } from './components/NavRail'
 import Curator from './components/Curator'
 import ExhibitionHalls from './components/ExhibitionHalls'
 import LanguageMenu from './components/LanguageMenu'
@@ -30,16 +32,36 @@ type ModalKind =
   | 'library' | 'pouch' | 'ops' | 'acoustics' | 'halls'
   | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
-const TABS = ['explore', 'catalogue', 'ask', 'curate'] as const
-type Tab = (typeof TABS)[number]
+const PANE_ALIASES: Record<string, PaneId> = {
+  explore: 'stage', halls: 'halls', acoustics: 'acoustics',
+  catalogue: 'heritage', heritage: 'heritage', inheritors: 'inheritors',
+  map: 'map', 'culture-map': 'map', graph: 'graph',
+  ask: 'chat', chat: 'chat', citation: 'citation',
+  curate: 'curator', curator: 'curator', pouch: 'pouch',
+  library: 'library', ops: 'ops', research: 'research',
+}
 
-function readTab(): Tab {
+const PANE_META: Record<PaneId, { group: string; title: string }> = {
+  stage: { group: '云游', title: '数字展厅' },
+  acoustics: { group: '云游', title: '一钟双音声学实验室' },
+  halls: { group: '云游', title: 'UE 数字展厅' },
+  heritage: { group: '图鉴', title: '非遗名录' },
+  inheritors: { group: '图鉴', title: '代表性传承人' },
+  map: { group: '图鉴', title: '文化地图' },
+  graph: { group: '图鉴', title: '文化基因图谱' },
+  chat: { group: '问答', title: '可信问答' },
+  citation: { group: '问答', title: '引用工具' },
+  curator: { group: '策展', title: 'AI 策展人' },
+  pouch: { group: '策展', title: '我的行囊' },
+  library: { group: '工具', title: '知识库' },
+  ops: { group: '工具', title: '运营看板' },
+  research: { group: '工具', title: '研究档案' },
+}
+
+function readPane(): PaneId {
+  if (typeof window === 'undefined') return 'stage'
   const raw = window.location.hash.replace('#', '')
-  const alias = raw === 'culture-map' ? 'catalogue'
-    : raw === 'heritage' || raw === 'inheritors' || raw === 'map' ? 'catalogue'
-    : raw === 'halls' ? 'explore'
-    : raw
-  return (TABS as readonly string[]).includes(alias) ? alias as Tab : 'explore'
+  return PANE_ALIASES[raw] ?? 'stage'
 }
 
 const masterChapters = [
@@ -91,8 +113,7 @@ export default function App() {
   const [postcardTheme, setPostcardTheme] = useState<'jade' | 'gold' | 'lacquer'>('jade')
   const [platformStats, setPlatformStats] = useState<Stats | null>(null)
   const [mapCity] = useState('')
-  const [catalogueView] = useState<'heritage' | 'inheritors' | 'map' | 'graph'>('heritage')
-  const [activeTab, setActiveTab] = useState<Tab>(() => (typeof window === 'undefined' ? 'explore' : readTab()))
+  const [pane, setPane] = useState<PaneId>(() => readPane())
   const [presentation, setPresentation] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     const stored = window.localStorage.getItem('jingchu-presentation')
@@ -108,17 +129,6 @@ export default function App() {
   const museumRef = useRef<HTMLElement>(null)
   const t = translations[language]
 
-  // 云游页的二级入口：复杂内容一律进二级视图，不在首页堆叠
-  const hubTiles = [
-    { id: 'acoustics', icon: AudioLines, title: language === 'zh' ? '一钟双音实验室' : 'Bell acoustics', subtitle: language === 'zh' ? '听两千四百年前的双音' : 'Hear the two-tone bell', action: () => setModal('acoustics') },
-    { id: 'halls', icon: Boxes, title: language === 'zh' ? 'UE 数字展厅' : 'UE halls', subtitle: language === 'zh' ? '按需下载 · 画质分级' : 'On-demand download', action: () => setModal('halls') },
-    { id: 'restore', icon: ScanLine, title: language === 'zh' ? '影像复原' : 'Image restoration', subtitle: language === 'zh' ? '滑块对比复原效果' : 'Before / after compare', action: () => setModal('restore') },
-    { id: 'masters', icon: Clapperboard, title: language === 'zh' ? '匠人展播' : 'Craft documentary', subtitle: language === 'zh' ? '从工序进入文化' : 'From craft to culture', action: () => setModal('masters') },
-    { id: 'postcard', icon: WandSparkles, title: language === 'zh' ? '明信片工坊' : 'Postcard studio', subtitle: language === 'zh' ? '生成可保存的 SVG' : 'Export an SVG postcard', action: () => setModal('postcard') },
-    { id: 'research', icon: GraduationCap, title: language === 'zh' ? '研究档案' : 'Research archive', subtitle: language === 'zh' ? '结构化可导出' : 'Structured, exportable', action: () => setModal('research') },
-    { id: 'library', icon: BookOpen, title: language === 'zh' ? '知识库' : 'Knowledge base', subtitle: language === 'zh' ? '145 条官方资料' : '145 official records', action: () => setModal('library') },
-    { id: 'ops', icon: BarChart3, title: language === 'zh' ? '运营看板' : 'Operations', subtitle: language === 'zh' ? '来源完整度与缺口' : 'Coverage & gaps', action: () => setModal('ops') },
-  ]
   const artifact = artifacts.find((item) => item.id === artifactId) ?? artifacts[0]
 
   useEffect(() => {
@@ -202,11 +212,10 @@ export default function App() {
     setResetToken((value) => value + 1)
   }
 
-  const changeTab = (tab: Tab) => {
+  const changeTab = (next: PaneId) => {
     setModal(null)
-    setActiveTab(tab)
-    window.history.replaceState(null, '', `#${tab}`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPane(next)
+    window.history.replaceState(null, '', `#${next}`)
   }
 
   useEffect(() => {
@@ -219,7 +228,7 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
-    const onHashChange = () => setActiveTab(readTab())
+    const onHashChange = () => setPane(readPane())
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
@@ -302,15 +311,34 @@ export default function App() {
     <div className={`app-shell ${presentation ? 'presentation' : ''}`}>
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
       <div className="cloud-pattern cloud-left" /><div className="cloud-pattern cloud-right" />
-      <header className="site-header">
-        <a className="brand" href="#top" aria-label="荆楚非遗首页">
-          <span className="brand-seal">楚<i /></span>
-          <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
-        </a>
+      <div className="app-frame">
+      <NavRail
+        pane={pane}
+        onSelect={changeTab}
+        language={language}
+        counts={{
+          heritage: platformStats?.heritage ?? 145,
+          inheritors: platformStats?.inheritors ?? 141,
+          sites: platformStats?.sites ?? 12,
+          materials: platformStats?.materials ?? 0,
+        }}
+        brand={
+          <a className="brand" href="#top" aria-label="荆楚非遗首页">
+            <span className="brand-seal">楚<i /></span>
+            <span><strong>荆楚非遗</strong><small>JINGCHU HERITAGE</small></span>
+          </a>
+        }
+      />
 
+      <div className="app-main">
+      <header className="site-header">
+        <div className="header-title">
+          <span className="header-eyebrow">{PANE_META[pane].group}</span>
+          <h2>{PANE_META[pane].title}</h2>
+        </div>
         <div className="header-actions">
           <span className={`connection ${backendOnline ? '' : 'offline'}`}><i />{backendOnline ? t.online : (language === 'zh' ? '后端离线' : 'OFFLINE')}</span>
-          <button className="icon-button search-button" onClick={() => changeTab('catalogue')} aria-label={language === 'zh' ? '搜索非遗名录' : 'Search catalogue'}><Search size={18} /></button>
+          <button className="icon-button search-button" onClick={() => changeTab('heritage')} aria-label={language === 'zh' ? '搜索非遗名录' : 'Search catalogue'}><Search size={18} /></button>
           <button className="icon-button knowledge-button" onClick={() => setModal('library')} aria-label={language === 'zh' ? '知识库' : 'Knowledge base'} title={language === 'zh' ? '知识库' : 'Knowledge base'}><BookOpen size={17} /></button>
           <button className="icon-button pouch-button" onClick={() => setModal('pouch')} aria-label={language === 'zh' ? '我的行囊' : 'My pouch'}>
             <Bookmark size={17} />
@@ -333,37 +361,7 @@ export default function App() {
       </header>
 
       <main id="top">
-        {activeTab === 'explore' && (
-        <section className="hub-head">
-          <div className="hub-title">
-            <h1>{t.heroTitle}<em>{language === 'zh' ? 'AI 文化旅游平台' : 'AI Cultural Tourism Platform'}</em></h1>
-            <p className="hub-tagline">{t.heroTagline}</p>
-          </div>
-          <div className="hub-metrics">
-            <div><strong>03</strong><span>{language === 'zh' ? '数字展品' : 'Objects'}</span></div>
-            <div><strong>{platformStats?.heritage ?? 145}</strong><span>{language === 'zh' ? '非遗名录' : 'Records'}</span></div>
-            <div><strong>{platformStats?.inheritors ?? 141}</strong><span>{language === 'zh' ? '传承人' : 'Inheritors'}</span></div>
-            <div><strong>{platformStats?.sites ?? 12}</strong><span>{language === 'zh' ? '文化坐标' : 'Sites'}</span></div>
-          </div>
-        </section>
-        )}
-
-        <div className="discovery-tabs" role="tablist" aria-label="内容分区">
-          <button role="tab" aria-selected={activeTab === 'explore'} className={activeTab === 'explore' ? 'active' : ''} onClick={() => changeTab('explore')}>
-            <Boxes size={17} /><span>{language === 'zh' ? '云游' : 'EXPLORE'}</span><b>3D</b>
-          </button>
-          <button role="tab" aria-selected={activeTab === 'catalogue'} className={activeTab === 'catalogue' ? 'active' : ''} onClick={() => changeTab('catalogue')}>
-            <BookOpen size={17} /><span>{language === 'zh' ? '图鉴' : 'CATALOGUE'}</span><b>{platformStats?.heritage ?? 145}</b>
-          </button>
-          <button role="tab" aria-selected={activeTab === 'ask'} className={activeTab === 'ask' ? 'active' : ''} onClick={() => changeTab('ask')}>
-            <Sparkles size={17} /><span>{language === 'zh' ? '问答' : 'ASK'}</span><b>AI</b>
-          </button>
-          <button role="tab" aria-selected={activeTab === 'curate'} className={activeTab === 'curate' ? 'active' : ''} onClick={() => changeTab('curate')}>
-            <Route size={17} /><span>{language === 'zh' ? '策展' : 'CURATE'}</span><b>NEW</b>
-          </button>
-        </div>
-
-        {activeTab === 'explore' && (
+        {pane === 'stage' && (
         <section className="explore-tab">
         <section className="experience-dashboard">
           <Chat language={language} />
@@ -429,41 +427,59 @@ export default function App() {
           </section>
         </section>
 
-        <div className="hub-tiles" role="navigation" aria-label={language === 'zh' ? '功能入口' : 'Shortcuts'}>
-          {hubTiles.map((tile) => {
-            const Icon = tile.icon
-            return (
-              <button key={tile.id} className="hub-tile" onClick={tile.action}>
-                <span className="hub-tile-icon"><Icon size={20} /></span>
-                <span className="hub-tile-text">
-                  <strong>{tile.title}</strong>
-                  <small>{tile.subtitle}</small>
-                </span>
-                <ArrowRight size={15} />
-              </button>
-            )
-          })}
-        </div>
         </section>
         )}
 
-        {activeTab === 'catalogue' && (
+        {(pane === 'heritage' || pane === 'inheritors' || pane === 'map' || pane === 'graph') && (
           <Catalogue
             language={language}
             isFavorite={favorites.has}
             onToggleFavorite={toggleFavorite}
             onToast={setToast}
             focusCity={mapCity}
-            initialView={catalogueView}
+            initialView={pane}
           />
         )}
 
-        {activeTab === 'ask' && <AskPage language={language} onToast={setToast} />}
+        {pane === 'acoustics' && <AcousticLab language={language} onToast={setToast} />}
 
-        {activeTab === 'curate' && <Curator language={language} onToast={setToast} />}
+        {pane === 'halls' && <ExhibitionHalls language={language} onToast={setToast} />}
+
+        {pane === 'chat' && <AskPage language={language} onToast={setToast} />}
+
+        {pane === 'citation' && <CitationTool language={language} onToast={setToast} />}
+
+        {pane === 'curator' && <Curator language={language} onToast={setToast} />}
+
+        {pane === 'pouch' && (
+          <div className="pane-scroll">
+            <TravelPouch
+              items={favorites.items}
+              language={language}
+              onRemove={favorites.remove}
+              onClear={favorites.clear}
+              onExplore={() => changeTab('heritage')}
+              onToast={setToast}
+            />
+          </div>
+        )}
+
+        {pane === 'library' && (
+          <div className="pane-scroll">
+            <Library language={language} onClose={() => changeTab('stage')} onToast={setToast} />
+          </div>
+        )}
+
+        {pane === 'ops' && (
+          <div className="pane-scroll">
+            <OpsDashboard language={language} />
+          </div>
+        )}
       </main>
 
-      <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><button className="footer-ops" onClick={() => setModal('ops')}><BarChart3 size={13} />{language === 'zh' ? '运营看板' : 'OPERATIONS'}</button><span>DIGITAL CRAFT STUDY · 2026</span></footer>
+      <footer className="site-footer"><span>荆楚非遗 AI 文化旅游平台</span><p>让非遗被看见，更被理解、被研究、被传承。</p><span>DIGITAL CRAFT STUDY · 2026</span></footer>
+      </div>
+      </div>
       <Spirit language={language} narrating={narrating} onNarrate={narrateArtifact} />
       {toast && <div className="toast"><Sparkles size={15} />{toast}</div>}
 
@@ -502,8 +518,8 @@ export default function App() {
         </SubView>
       )}
 
-      {modal === 'research' && (
-        <SubView onClose={() => setModal(null)} className="research-modal">
+      {pane === 'research' && (
+        <div className="pane-scroll research-pane">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <div className="modal-eyebrow"><GraduationCap size={15} />RESEARCH ARCHIVE · OPEN DATA</div>
           <h2>{t.artifactInfo}</h2>
@@ -517,7 +533,7 @@ export default function App() {
             <div className="research-interpretation"><span>{t.cultureMeaning}</span><h3>{artifact.subtitle[language]}</h3><p>{artifact.description[language]}</p><blockquote>{artifact.meaning[language]}</blockquote><div className="research-note"><FileJson size={17} /><span>{language === 'zh' ? '导出包含五语名称、文化解读、工艺与尺寸等字段，可用于进一步整理。' : 'Export multilingual names, context, craft and dimensions as structured data.'}</span></div></div>
           </div>
           <div className="modal-footer"><span><i />{language === 'zh' ? '开放研究资料 · 数字演绎已标注' : 'Open study data · Interpretations labeled'}</span><button className="button primary" onClick={downloadResearch}><ArrowDownToLine size={17} />{language === 'zh' ? '导出研究资料卡' : 'Export research record'}</button></div>
-        </SubView>
+        </div>
       )}
 
       {modal === 'masters' && (
@@ -551,7 +567,7 @@ export default function App() {
             language={language}
             onRemove={favorites.remove}
             onClear={favorites.clear}
-            onExplore={() => { setModal(null); changeTab('catalogue') }}
+            onExplore={() => { setModal(null); changeTab('heritage') }}
             onToast={setToast}
           />
         </SubView>
