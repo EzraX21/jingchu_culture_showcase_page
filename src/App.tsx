@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BarChart3, Bookmark, BookOpen, Box, Boxes,
-  ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Globe2, Moon, Sun,
-  GraduationCap, Headphones, MapPin, Maximize2, Pause, Play, Type,
+  ChevronRight, CirclePause, Clapperboard, Download, Expand, FileJson, Moon, Sun,
+  GraduationCap, Headphones, Maximize2, Pause, Play, Type,
   Route, RotateCcw, ScanLine, Search, Sparkles, WandSparkles, X, Zap,
 } from 'lucide-react'
 import Chat from './components/Chat'
@@ -25,7 +25,10 @@ import {
   type ArtifactId, type Language,
 } from './data'
 
-type ModalKind = 'restore' | 'masters' | 'research' | 'archive' | 'postcard' | 'library' | 'pouch' | 'ops' | null
+type ModalKind =
+  | 'restore' | 'masters' | 'research' | 'archive' | 'postcard'
+  | 'library' | 'pouch' | 'ops' | 'acoustics' | 'halls'
+  | null
 type Experience = 'ai' | 'restore' | 'vr' | 'master'
 const TABS = ['explore', 'catalogue', 'ask', 'curate'] as const
 type Tab = (typeof TABS)[number]
@@ -51,10 +54,23 @@ const greetings = [
   '愿你听见编钟回响，也听见文化传承的声音。',
 ]
 
-function ModalShell({ children, onClose, className = '' }: { children: ReactNode; onClose: () => void; className?: string }) {
+/**
+ * 二级视图：取代原来的模态弹窗。
+ *
+ * 判定标准（Material 的 full-screen dialog）：
+ * - 复杂内容（知识库、运营看板、研究档案、明信片工坊、匠人展播、影像复原、行囊、展品档案）
+ *   一律进入整块二级视图，带返回按钮，不再用居中小弹窗。
+ * - 只有确认类短交互（删除确认、清空确认）仍用弹窗。
+ */
+function SubView({ children, onClose, className = '' }: { children: ReactNode; onClose: () => void; className?: string }) {
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className={`modal ${className}`} role="dialog" aria-modal="true">{children}</section>
+    <div className="subview-layer" role="dialog" aria-modal="true">
+      <section className={`subview ${className}`}>
+        <button className="subview-close" onClick={onClose} aria-label="关闭">
+          <X size={20} />
+        </button>
+        {children}
+      </section>
     </div>
   )
 }
@@ -91,6 +107,18 @@ export default function App() {
   const favorites = useFavorites()
   const museumRef = useRef<HTMLElement>(null)
   const t = translations[language]
+
+  // 云游页的二级入口：复杂内容一律进二级视图，不在首页堆叠
+  const hubTiles = [
+    { id: 'acoustics', icon: AudioLines, title: language === 'zh' ? '一钟双音实验室' : 'Bell acoustics', subtitle: language === 'zh' ? '听两千四百年前的双音' : 'Hear the two-tone bell', action: () => setModal('acoustics') },
+    { id: 'halls', icon: Boxes, title: language === 'zh' ? 'UE 数字展厅' : 'UE halls', subtitle: language === 'zh' ? '按需下载 · 画质分级' : 'On-demand download', action: () => setModal('halls') },
+    { id: 'restore', icon: ScanLine, title: language === 'zh' ? '影像复原' : 'Image restoration', subtitle: language === 'zh' ? '滑块对比复原效果' : 'Before / after compare', action: () => setModal('restore') },
+    { id: 'masters', icon: Clapperboard, title: language === 'zh' ? '匠人展播' : 'Craft documentary', subtitle: language === 'zh' ? '从工序进入文化' : 'From craft to culture', action: () => setModal('masters') },
+    { id: 'postcard', icon: WandSparkles, title: language === 'zh' ? '明信片工坊' : 'Postcard studio', subtitle: language === 'zh' ? '生成可保存的 SVG' : 'Export an SVG postcard', action: () => setModal('postcard') },
+    { id: 'research', icon: GraduationCap, title: language === 'zh' ? '研究档案' : 'Research archive', subtitle: language === 'zh' ? '结构化可导出' : 'Structured, exportable', action: () => setModal('research') },
+    { id: 'library', icon: BookOpen, title: language === 'zh' ? '知识库' : 'Knowledge base', subtitle: language === 'zh' ? '145 条官方资料' : '145 official records', action: () => setModal('library') },
+    { id: 'ops', icon: BarChart3, title: language === 'zh' ? '运营看板' : 'Operations', subtitle: language === 'zh' ? '来源完整度与缺口' : 'Coverage & gaps', action: () => setModal('ops') },
+  ]
   const artifact = artifacts.find((item) => item.id === artifactId) ?? artifacts[0]
 
   useEffect(() => {
@@ -305,23 +333,20 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero-heading">
-          <div>
-            <p className="eyebrow"><span />{t.heroEyebrow}</p>
+        {activeTab === 'explore' && (
+        <section className="hub-head">
+          <div className="hub-title">
             <h1>{t.heroTitle}<em>{language === 'zh' ? 'AI 文化旅游平台' : 'AI Cultural Tourism Platform'}</em></h1>
-            <p className="hero-tagline">{t.heroTagline}{language === 'zh' && <><span>——</span><i>以科技为舟，以文化为舵</i></>}</p>
+            <p className="hub-tagline">{t.heroTagline}</p>
           </div>
-          <div className="hero-metrics">
-            <div><strong>03</strong><span>数字展品<br />DIGITAL OBJECTS</span></div>
-            <i />
-            <div><strong>{platformStats?.heritage ?? 145}</strong><span>非遗名录<br />ICH RECORDS</span></div>
-            <i />
-            <div><strong>{platformStats?.sites ?? 12}</strong><span>文化坐标<br />CULTURAL SITES</span></div>
-            <i />
-            <div><strong>05</strong><span>讲解语言<br />LANGUAGES</span></div>
-            <div className="location"><MapPin size={14} /><span>中国 · 荆楚<br />30.59° N / 114.30° E</span></div>
+          <div className="hub-metrics">
+            <div><strong>03</strong><span>{language === 'zh' ? '数字展品' : 'Objects'}</span></div>
+            <div><strong>{platformStats?.heritage ?? 145}</strong><span>{language === 'zh' ? '非遗名录' : 'Records'}</span></div>
+            <div><strong>{platformStats?.inheritors ?? 141}</strong><span>{language === 'zh' ? '传承人' : 'Inheritors'}</span></div>
+            <div><strong>{platformStats?.sites ?? 12}</strong><span>{language === 'zh' ? '文化坐标' : 'Sites'}</span></div>
           </div>
         </section>
+        )}
 
         <div className="discovery-tabs" role="tablist" aria-label="内容分区">
           <button role="tab" aria-selected={activeTab === 'explore'} className={activeTab === 'explore' ? 'active' : ''} onClick={() => changeTab('explore')}>
@@ -339,7 +364,7 @@ export default function App() {
         </div>
 
         {activeTab === 'explore' && (
-        <>
+        <section className="explore-tab">
         <section className="experience-dashboard">
           <Chat language={language} />
 
@@ -404,16 +429,22 @@ export default function App() {
           </section>
         </section>
 
-        <AcousticLab language={language} onToast={setToast} />
-
-        <ExhibitionHalls language={language} onToast={setToast} />
-
-        <section className="audience-strip" aria-label="三类受众体验">
-          <button onClick={() => setModal('postcard')}><span className="audience-icon"><Sparkles size={20} /></span><span><small>FOR YOUTH</small><strong>{t.youth}</strong><p>{language === 'zh' ? '趣味互动、AI 创作，让文化成为愿意分享的体验' : 'Interactive stories and creative postcards make heritage shareable.'}</p></span><ArrowRight size={18} /></button>
-          <button onClick={() => setModal('research')}><span className="audience-icon"><GraduationCap size={20} /></span><span><small>FOR RESEARCHERS</small><strong>{t.scholar}</strong><p>{language === 'zh' ? '结构化档案、工艺解读与可下载研究资料' : 'Structured records, craft context and downloadable research data.'}</p></span><ArrowRight size={18} /></button>
-          <button onClick={() => setModal(null)}><span className="audience-icon"><Globe2 size={20} /></span><span><small>FOR GLOBAL LEARNERS</small><strong>{t.global}</strong><p>{language === 'zh' ? '五种语言与文化语境解读，跨越语言理解壁垒' : 'Five languages and cultural context remove barriers to understanding.'}</p></span><ArrowRight size={18} /></button>
+        <div className="hub-tiles" role="navigation" aria-label={language === 'zh' ? '功能入口' : 'Shortcuts'}>
+          {hubTiles.map((tile) => {
+            const Icon = tile.icon
+            return (
+              <button key={tile.id} className="hub-tile" onClick={tile.action}>
+                <span className="hub-tile-icon"><Icon size={20} /></span>
+                <span className="hub-tile-text">
+                  <strong>{tile.title}</strong>
+                  <small>{tile.subtitle}</small>
+                </span>
+                <ArrowRight size={15} />
+              </button>
+            )
+          })}
+        </div>
         </section>
-        </>
         )}
 
         {activeTab === 'catalogue' && (
@@ -437,15 +468,27 @@ export default function App() {
       {toast && <div className="toast"><Sparkles size={15} />{toast}</div>}
 
       {modal === 'library' && (
-        <ModalShell onClose={() => setModal(null)} className="library-modal">
+        <SubView onClose={() => setModal(null)} className="library-modal">
           <Library language={language} onClose={() => setModal(null)} onToast={setToast} />
-        </ModalShell>
+        </SubView>
       )}
 
-      {modal === 'restore' && <Restore language={language} onClose={() => setModal(null)} />}
+      {modal === 'acoustics' && (
+        <SubView onClose={() => setModal(null)} className="acoustics-modal">
+          <AcousticLab language={language} onToast={setToast} />
+        </SubView>
+      )}
+
+      {modal === 'halls' && (
+        <SubView onClose={() => setModal(null)} className="halls-modal">
+          <ExhibitionHalls language={language} onToast={setToast} />
+        </SubView>
+      )}
+
+      {modal === 'restore' && <SubView onClose={() => setModal(null)} className="restore-modal"><Restore language={language} onClose={() => setModal(null)} embedded /></SubView>}
 
       {modal === 'archive' && (
-        <ModalShell onClose={() => setModal(null)} className="archive-modal">
+        <SubView onClose={() => setModal(null)} className="archive-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <div className="modal-eyebrow"><Boxes size={15} />DIGITAL HERITAGE ARCHIVE</div>
           <h2>{language === 'zh' ? '每一件器物，都是一部文化史' : 'Every object tells a cultural history'}</h2>
@@ -456,11 +499,11 @@ export default function App() {
               <span className="archive-era">{item.era}</span><h3>{item.name[language]}</h3><p>{item.subtitle[language]}</p><span className="archive-link">{language === 'zh' ? '进入数字展厅' : 'Enter gallery'}<ArrowRight size={15} /></span>
             </button>
           ))}</div>
-        </ModalShell>
+        </SubView>
       )}
 
       {modal === 'research' && (
-        <ModalShell onClose={() => setModal(null)} className="research-modal">
+        <SubView onClose={() => setModal(null)} className="research-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <div className="modal-eyebrow"><GraduationCap size={15} />RESEARCH ARCHIVE · OPEN DATA</div>
           <h2>{t.artifactInfo}</h2>
@@ -474,11 +517,11 @@ export default function App() {
             <div className="research-interpretation"><span>{t.cultureMeaning}</span><h3>{artifact.subtitle[language]}</h3><p>{artifact.description[language]}</p><blockquote>{artifact.meaning[language]}</blockquote><div className="research-note"><FileJson size={17} /><span>{language === 'zh' ? '导出包含五语名称、文化解读、工艺与尺寸等字段，可用于进一步整理。' : 'Export multilingual names, context, craft and dimensions as structured data.'}</span></div></div>
           </div>
           <div className="modal-footer"><span><i />{language === 'zh' ? '开放研究资料 · 数字演绎已标注' : 'Open study data · Interpretations labeled'}</span><button className="button primary" onClick={downloadResearch}><ArrowDownToLine size={17} />{language === 'zh' ? '导出研究资料卡' : 'Export research record'}</button></div>
-        </ModalShell>
+        </SubView>
       )}
 
       {modal === 'masters' && (
-        <ModalShell onClose={() => setModal(null)} className="masters-modal">
+        <SubView onClose={() => setModal(null)} className="masters-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <div className="modal-eyebrow"><Clapperboard size={15} />MASTERS · CRAFT DOCUMENTARY</div>
           <h2>{language === 'zh' ? '手艺有温度，传承有回声' : 'Craft has a human touch'}</h2>
@@ -490,18 +533,18 @@ export default function App() {
             <div className="master-chapters"><span className="setting-kicker">CHAPTER SELECT</span><h3>楚式漆艺 · 时间的层叠</h3>{masterChapters.map((chapter, index) => <button key={chapter.number} className={masterChapter === index ? 'active' : ''} onClick={() => { window.speechSynthesis?.cancel(); setNarrating(false); setMasterChapter(index) }}><span>{chapter.number}</span><div><strong>{chapter.title}</strong><small>{chapter.duration}</small></div><Play size={14} /></button>)}<p>{masterChapters[masterChapter].text}</p></div>
           </div>
           <div className="master-caption"><Sparkles size={15} />{language === 'zh' ? '从工序进入文化，从匠人的一天理解传承的一生。' : 'Understand heritage through the people who keep it alive.'}</div>
-        </ModalShell>
+        </SubView>
       )}
 
       {modal === 'ops' && (
-        <ModalShell onClose={() => setModal(null)} className="ops-modal">
+        <SubView onClose={() => setModal(null)} className="ops-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <OpsDashboard language={language} />
-        </ModalShell>
+        </SubView>
       )}
 
       {modal === 'pouch' && (
-        <ModalShell onClose={() => setModal(null)} className="pouch-modal">
+        <SubView onClose={() => setModal(null)} className="pouch-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <TravelPouch
             items={favorites.items}
@@ -511,11 +554,11 @@ export default function App() {
             onExplore={() => { setModal(null); changeTab('catalogue') }}
             onToast={setToast}
           />
-        </ModalShell>
+        </SubView>
       )}
 
       {modal === 'postcard' && (
-        <ModalShell onClose={() => setModal(null)} className="postcard-modal">
+        <SubView onClose={() => setModal(null)} className="postcard-modal">
           <button className="modal-close" onClick={() => setModal(null)} aria-label={t.close}><X size={19} /></button>
           <div className="modal-eyebrow"><WandSparkles size={15} />AI POSTCARD STUDIO</div>
           <h2>{language === 'zh' ? '把荆楚文化，寄给更远的地方' : 'Send Jingchu culture further'}</h2>
@@ -531,7 +574,7 @@ export default function App() {
             </div>
           </div>
           <div className="modal-footer"><span>{language === 'zh' ? 'SVG 高清格式 · 可保存与分享' : 'High-resolution SVG · Ready to share'}</span><button className="button primary" onClick={downloadPostcard}><Download size={17} />{language === 'zh' ? '保存我的明信片' : 'Save postcard'}</button></div>
-        </ModalShell>
+        </SubView>
       )}
     </div>
   )

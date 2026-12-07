@@ -5,9 +5,10 @@ import { restorationImage, type Language } from '../data'
 interface RestoreProps {
   language: Language
   onClose: () => void
+  embedded?: boolean
 }
 
-export default function Restore({ language, onClose }: RestoreProps) {
+export default function Restore({ language, onClose, embedded = false }: RestoreProps) {
   const zh = language === 'zh'
   const [source, setSource] = useState(restorationImage)
   const [position, setPosition] = useState(56)
@@ -57,8 +58,8 @@ export default function Restore({ language, onClose }: RestoreProps) {
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className="modal restore-modal" role="dialog" aria-modal="true" aria-label={zh ? 'AI 影像修复' : 'AI restoration'}>
+    <div className={embedded ? 'restore-embedded' : 'modal-backdrop'} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className={embedded ? 'restore-page' : 'modal restore-modal'} role="dialog" aria-modal="true" aria-label={zh ? 'AI 影像修复' : 'AI restoration'}>
         <button className="modal-close" onClick={onClose} aria-label="关闭"><X size={19} /></button>
         <div className="modal-eyebrow"><ScanLine size={15} />AI VISION RESTORATION</div>
         <h2>{zh ? '让旧时光，重新清晰可见' : 'Bring memories back into focus'}</h2>

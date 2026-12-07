@@ -1597,3 +1597,432 @@ h1, h2, h3, h4, h5, h6 {
 .museum-stage .artifact-serial {
   color: rgba(240, 238, 226, 0.78);
 }
+
+/* ---------------------------------------------------------------------------
+   22. 应用外壳：整页不滚动，内容区自适应
+   ------------------------------------------------------------------------- */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.site-header,
+.site-footer {
+  flex: 0 0 auto;
+}
+
+main#top {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 28px 0;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+}
+
+main#top > .hub-head,
+main#top > .discovery-tabs {
+  flex: 0 0 auto;
+}
+
+.discovery-tabs {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+main#top > .explore-tab,
+main#top > .catalogue,
+main#top > .ask-page,
+main#top > .curator {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   23. 云游：云游页仪表盘（不滚动）
+   ------------------------------------------------------------------------- */
+.explore-tab {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.hub-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 0 10px;
+}
+
+.hub-title h1 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+}
+
+.hub-title h1 em {
+  color: var(--md-sys-color-primary);
+  font-style: normal;
+  font-size: 0.62em;
+  font-weight: 500;
+}
+
+.hub-tagline {
+  margin: 6px 0 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+.hub-metrics {
+  display: flex;
+  gap: 8px;
+}
+
+.hub-metrics > div {
+  min-width: 78px;
+  padding: 8px 12px;
+  text-align: center;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.hub-metrics strong {
+  display: block;
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.hub-metrics span {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+}
+
+.explore-tab .experience-dashboard {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+
+/* 旧样式与演示模式把三个面板写死 650px，这里强制随容器伸展 */
+.explore-tab .guide-panel,
+.explore-tab .experience-panel,
+.explore-tab .museum-panel {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none;
+  overflow: hidden;
+}
+
+.explore-tab .chat-messages,
+.explore-tab .feature-grid,
+.explore-tab .artifact-narrative {
+  min-height: 0;
+}
+
+.explore-tab .feature-grid {
+  overflow-y: auto;
+}
+
+.hub-tiles {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.hub-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+              box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.hub-tile:hover {
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--md-sys-elevation-level1);
+}
+
+.hub-tile-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.hub-tile-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hub-tile-text strong {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hub-tile-text small {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hub-tile > svg {
+  flex: 0 0 auto;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------------------
+   24. 二级视图：整块内容区 + 统一关闭按钮
+   ------------------------------------------------------------------------- */
+.subview-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--md-sys-color-surface);
+  overflow-y: auto;
+}
+
+.subview {
+  position: relative;
+  min-height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 40px 48px;
+}
+
+.subview-close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.subview-close:hover {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+/* 二级视图内不再重复自带的关闭按钮 */
+.subview .modal-close {
+  display: none;
+}
+
+.subview .modal-eyebrow {
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   25. 图鉴 / 问答 / 策展：占满高度，内部滚动
+   ------------------------------------------------------------------------- */
+.catalogue {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.catalogue-subtabs {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+.catalogue > *:not(.catalogue-subtabs) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ask-page {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.ask-head {
+  flex: 0 0 auto;
+}
+
+.ask-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ask-chat {
+  min-height: 0;
+  height: 100%;
+}
+
+.ask-chat .guide-panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.ask-chat .chat-messages {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ask-side {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.curator {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: 0;
+}
+
+.curator-head,
+.curator-controls,
+.curator-summary,
+.curator-foot {
+  flex: 0 0 auto;
+}
+
+.curator-result {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.curator-timeline {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   26. 响应式：窄屏允许整页滚动
+   ------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .hub-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    overflow: auto;
+  }
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  main#top {
+    overflow: visible;
+    padding: 12px 16px 0;
+  }
+  .tab-content,
+  .explore-tab,
+  .catalogue,
+  .ask-page,
+  .curator {
+    height: auto;
+    overflow: visible;
+  }
+  .catalogue > *:not(.catalogue-subtabs) {
+    overflow: visible;
+  }
+  .explore-tab .experience-dashboard {
+    height: auto;
+  }
+  .explore-tab .guide-panel,
+  .explore-tab .experience-panel,
+  .explore-tab .museum-panel {
+    height: 560px;
+  }
+  .hub-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .subview {
+    padding: 24px 16px 32px;
+  }
+}
+
+.restore-embedded {
+  display: contents;
+}
+
+.restore-page {
+  width: 100%;
+}
+
+.restore-page h2 {
+  margin: 6px 0 10px;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: var(--md-sys-typescale-headline-small-size);
+  font-weight: 500;
+}
+
+.restore-page .modal-lead {
+  max-width: 680px;
+  margin: 0 0 18px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line);
+}
