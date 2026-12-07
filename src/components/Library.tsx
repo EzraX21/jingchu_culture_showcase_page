@@ -227,17 +227,19 @@ export default function Library({ language, onClose, onToast }: LibraryProps) {
         )}
       </p>
 
-      <div className="lib-tabs">
-        <button className={tab === 'materials' ? 'active' : ''} onClick={() => setTab('materials')}>
-          <Layers size={13} />{text('资料库', 'Materials')}<span>{total}</span>
-        </button>
-        <button className={tab === 'chapters' ? 'active' : ''} onClick={() => setTab('chapters')}>
-          <Film size={13} />{text('章节归档', 'Chapters')}<span>{chapters.length}</span>
-        </button>
-        <button className={tab === 'system' ? 'active' : ''} onClick={() => setTab('system')}>
-          <Database size={13} />{text('系统状态', 'System')}
-        </button>
-      </div>
+      <div className="lib-layout">
+        <nav className="lib-nav" aria-label={text('知识库分区', 'Knowledge sections')}>
+          <button className={tab === 'materials' ? 'active' : ''} onClick={() => setTab('materials')}>
+            <Layers size={15} /><span>{text('资料库', 'Materials')}</span><b>{total}</b>
+          </button>
+          <button className={tab === 'chapters' ? 'active' : ''} onClick={() => setTab('chapters')}>
+            <Film size={15} /><span>{text('章节归档', 'Chapters')}</span><b>{chapters.length}</b>
+          </button>
+          <button className={tab === 'system' ? 'active' : ''} onClick={() => setTab('system')}>
+            <Database size={15} /><span>{text('系统状态', 'System')}</span>
+          </button>
+        </nav>
+        <div className="lib-main">
 
       {tab === 'materials' && (
         <>
@@ -526,6 +528,8 @@ export default function Library({ language, onClose, onToast }: LibraryProps) {
           {!health && !healthError && <p className="lib-hint">{text('正在读取系统状态…', 'Loading system status…')}</p>}
         </div>
       )}
+        </div>
+      </div>
     </div>
   )
 }

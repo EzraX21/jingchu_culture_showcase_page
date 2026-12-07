@@ -438,6 +438,7 @@ export default function App() {
             onToast={setToast}
             focusCity={mapCity}
             initialView={pane}
+            onOpenMap={(city) => { void city; changeTab('map') }}
           />
         )}
 

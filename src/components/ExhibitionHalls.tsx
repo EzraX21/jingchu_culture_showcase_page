@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowRight, Boxes, Check, ChevronRight, CircleDollarSign, CloudDownload, Cpu,
   Layers, Link2, MapPin, MonitorPlay, Navigation, Radio, Route, Sparkles, Gauge, X,
@@ -187,7 +188,6 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
         setTiers(tierResult.tiers)
         const autoTier = tierForScore(detectDeviceScore(), tierResult.tiers)
         setQuality(autoTier)
-        setSelectedSlug((current) => current || hallResult.items[0]?.slug || '')
       })
       .catch(() => { if (!cancelled) setError(t.error) })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -200,7 +200,11 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
 
   // 切换展厅时加载详情、坐标与路线
   useEffect(() => {
-    if (!selectedSlug) return
+    if (!selectedSlug) {
+      setDetail(null)
+      setSession(null)
+      return
+    }
     let cancelled = false
     setDetail(null)
     setSession(null)
@@ -387,8 +391,13 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
         })}
       </div>
 
-      {detail && (
-        <section className="hall-detail">
+      {detail && createPortal((
+        <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedSlug('') }}>
+        <section className="dialog hall-dialog" role="dialog" aria-modal="true" aria-label={detail.name[language] ?? detail.name.zh}>
+          <header className="dialog-bar">
+            <button className="dialog-close" onClick={() => setSelectedSlug('')} aria-label={t.leave}><X size={19} /></button>
+          </header>
+          <div className="dialog-scroll">
           <div className="hall-detail-head">
             <div>
               <h3>{detail.name[language] ?? detail.name.zh}</h3>
@@ -563,8 +572,10 @@ export default function ExhibitionHalls({ language, onToast }: Props) {
               )}
             </aside>
           </div>
+          </div>
         </section>
-      )}
+        </div>
+      ), document.body)}
     </section>
   )
 }
