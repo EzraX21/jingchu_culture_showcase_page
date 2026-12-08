@@ -3041,3 +3041,169 @@ main#top > .curator {
     padding-right: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   35. 基因图谱：分层（门类 → 项目 → 传承人）
+   ------------------------------------------------------------------------- */
+.gene-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.gene-crumbs button {
+  padding: 4px 10px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.gene-crumbs button:hover {
+  color: var(--md-sys-color-on-surface);
+  border-color: var(--md-sys-color-outline);
+}
+
+.gene-crumbs button.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-color: transparent;
+}
+
+.gene-crumb-current {
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+}
+
+.gene-stats button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.gene-layered {
+  position: relative;
+  padding-top: 26px;
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.gene-col-head {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-small-size);
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.gene-layered-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gene-link {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 1.4;
+  stroke-opacity: 0.35;
+}
+
+.gene-link.inherits {
+  stroke: var(--md-sys-color-tertiary);
+  stroke-opacity: 0.4;
+}
+
+.gene-lnode {
+  cursor: pointer;
+}
+
+/* 透明命中区，避免点在圆点与文字之间时落空 */
+.gene-hit {
+  fill: transparent;
+}
+
+.gene-lnode circle {
+  fill: var(--md-sys-color-surface-container-highest);
+  stroke: var(--md-sys-color-outline);
+  stroke-width: 1.4;
+  transition: fill 140ms ease-out, stroke 140ms ease-out;
+}
+
+.gene-lnode.category circle {
+  fill: var(--md-sys-color-tertiary-container);
+  stroke: var(--md-sys-color-tertiary);
+}
+
+.gene-lnode.heritage circle {
+  fill: var(--md-sys-color-primary-container);
+  stroke: var(--md-sys-color-primary);
+}
+
+.gene-lnode.inheritor circle {
+  fill: var(--md-sys-color-secondary-container);
+  stroke: var(--md-sys-color-secondary);
+}
+
+.gene-lnode:hover circle,
+.gene-lnode.active circle {
+  fill: var(--md-sys-color-primary);
+  stroke: var(--md-sys-color-primary);
+}
+
+.gene-lnode-label {
+  fill: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.gene-lnode.active .gene-lnode-label {
+  fill: var(--md-sys-color-primary);
+  font-weight: 600;
+}
+
+.gene-lnode-sub {
+  fill: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.gene-empty-hint {
+  fill: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.gene-neighbors li {
+  padding: 5px 8px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+
+@media (max-width: 1100px) {
+  .gene-layered-svg {
+    min-width: 720px;
+  }
+  .gene-layered {
+    overflow-x: auto;
+  }
+}
