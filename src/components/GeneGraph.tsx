@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Info, Layers, RefreshCw } from 'lucide-react'
-import { api, type GraphData } from '../api'
+import { Info, Layers, Maximize2, RefreshCw } from 'lucide-react'
+import { api, type GraphData, type GraphNode } from '../api'
 import type { Language } from '../data'
 
 interface Props {
@@ -13,58 +13,51 @@ const UI = {
   zh: {
     eyebrow: 'CULTURAL GENE MAP',
     title: '文化基因图谱',
-    lead: '按「门类 → 项目 → 传承人」三层展开。先选门类，再选项目，最后看到是谁在做——只显示当前这条线，不再一屏堆满。',
+    lead: '默认展开全部门类、项目与传承人。点任一节点只看它这一条线，按 Esc 或「显示全部」回到全图。',
     loading: '正在读取图谱',
     error: '图谱加载失败',
     category: '门类',
     heritage: '项目',
     inheritor: '传承人',
-    pickCategory: '点左侧门类展开',
-    pickHeritage: '点中间项目查看传承人',
-    noInheritor: '该项目暂无登记传承人',
-    reset: '全部门类',
+    showAll: '显示全部',
     detail: '当前选中',
     open: '查看名录详情',
-    countProjects: '个项目',
     countInheritors: '位传承人',
     note: '关系仅来自官方档案：传承人—项目、项目—门类。',
     refresh: '刷新',
-    back: '返回',
+    empty: '该项目暂无登记传承人',
+    total: '全部',
   },
   en: {
     eyebrow: 'CULTURAL GENE MAP',
     title: 'Cultural Gene Map',
-    lead: 'Three layers: category → project → inheritor. Pick a category, then a project, then see who carries it.',
+    lead: 'All categories, projects and inheritors are expanded by default. Click a node to isolate its line; press Esc or “Show all” to restore.',
     loading: 'Loading graph',
     error: 'Failed to load graph',
     category: 'Category',
     heritage: 'Project',
     inheritor: 'Inheritor',
-    pickCategory: 'Pick a category on the left',
-    pickHeritage: 'Pick a project to see inheritors',
-    noInheritor: 'No registered inheritor for this project',
-    reset: 'All categories',
+    showAll: 'Show all',
     detail: 'Selected',
     open: 'Open record',
-    countProjects: 'projects',
     countInheritors: 'inheritors',
     note: 'Relations come only from official records.',
     refresh: 'Refresh',
-    back: 'Back',
+    empty: 'No registered inheritor',
+    total: 'All',
   },
 } as const
 
-const COL = { category: 190, heritage: 520, inheritor: 850 }
+const COL = { category: 170, heritage: 520, inheritor: 860 }
 const WIDTH = 1000
-const ROW = 34
-const TOP = 56
+const ROW = 20
+const TOP = 44
 
-interface LayerNode {
+interface InheritorNode {
   id: string
   label: string
-  sub?: string
-  y: number
-  meta?: string
+  project?: string
+  heritageSlug: string
 }
 
 export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) {
@@ -73,21 +66,53 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
   const [error, setError] = useState('')
   const [category, setCategory] = useState('')
   const [heritageSlug, setHeritageSlug] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setData(null)
     api.graph({ limit: 200 })
       .then((result) => { if (!cancelled) setData(result) })
       .catch(() => { if (!cancelled) { setError(t.error); onToast(t.error) } })
     return () => { cancelled = true }
-  }, [t.error, onToast])
+  }, [t.error, onToast, reloadKey])
+
+  // Esc 回到全图
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCategory('')
+        setHeritageSlug('')
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const model = useMemo(() => {
     if (!data) return null
     const categories = data.nodes.filter((node) => node.type === 'category')
-    const heritage = data.nodes.filter((node) => node.type === 'heritage')
+    const heritage = data.nodes
+      .filter((node) => node.type === 'heritage')
+      .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '') || a.label.localeCompare(b.label))
 
-    const heritageByCategory = new Map<string, typeof heritage>()
+    const nodeById = new Map(data.nodes.map((node) => [node.id, node]))
+    const inheritors: InheritorNode[] = []
+    for (const edge of data.edges) {
+      if (edge.type !== 'inherits') continue
+      const inheritor = nodeById.get(edge.source)
+      const target = nodeById.get(edge.target)
+      if (!inheritor || !target) continue
+      inheritors.push({
+        id: inheritor.id,
+        label: inheritor.label,
+        project: inheritor.project,
+        heritageSlug: target.slug ?? target.id,
+      })
+    }
+    inheritors.sort((a, b) => a.label.localeCompare(b.label))
+
+    const heritageByCategory = new Map<string, GraphNode[]>()
     for (const node of heritage) {
       const key = node.category ?? ''
       const list = heritageByCategory.get(key) ?? []
@@ -95,68 +120,53 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
       heritageByCategory.set(key, list)
     }
 
-    const inheritorsByHeritage = new Map<string, { id: string; label: string; project?: string }[]>()
-    const nodeById = new Map(data.nodes.map((node) => [node.id, node]))
-    for (const edge of data.edges) {
-      if (edge.type !== 'inherits') continue
-      const inheritor = nodeById.get(edge.source)
-      const target = nodeById.get(edge.target)
-      if (!inheritor || !target) continue
-      const list = inheritorsByHeritage.get(target.slug ?? target.id) ?? []
-      list.push({ id: inheritor.id, label: inheritor.label, project: inheritor.project })
-      inheritorsByHeritage.set(target.slug ?? target.id, list)
-    }
-
-    return { categories, heritageByCategory, inheritorsByHeritage }
+    return { categories, heritage, inheritors, heritageByCategory }
   }, [data])
 
-  const visibleHeritage = useMemo(() => {
-    if (!model || !category) return []
-    return model.heritageByCategory.get(category) ?? []
-  }, [model, category])
-
-  const visibleInheritors = useMemo(() => {
-    if (!model || !heritageSlug) return []
-    return model.inheritorsByHeritage.get(heritageSlug) ?? []
-  }, [model, heritageSlug])
-
+  // 选择逻辑：点门类 -> 只留该门类分支；点项目 -> 只留该项目分支
   const selectedHeritage = useMemo(
-    () => (data ? data.nodes.find((node) => node.slug === heritageSlug && node.type === 'heritage') ?? null : null),
-    [data, heritageSlug]
+    () => (model && heritageSlug ? model.heritage.find((node) => node.slug === heritageSlug) ?? null : null),
+    [model, heritageSlug]
   )
 
-  const rows = Math.max(model?.categories.length ?? 0, visibleHeritage.length, visibleInheritors.length, 6)
-  const height = TOP * 2 + rows * ROW
+  const visibleCategories = useMemo(() => {
+    if (!model) return []
+    if (selectedHeritage) return model.categories.filter((node) => node.label === selectedHeritage.category)
+    if (category) return model.categories.filter((node) => node.label === category)
+    return model.categories
+  }, [model, category, selectedHeritage])
 
-  const categories: LayerNode[] = (model?.categories ?? []).map((node, index) => ({
-    id: node.id,
-    label: node.label,
-    sub: `${node.count ?? 0} ${t.countProjects}`,
-    y: TOP + index * ROW,
-  }))
+  const visibleHeritage = useMemo(() => {
+    if (!model) return []
+    if (selectedHeritage) return [selectedHeritage]
+    if (category) return model.heritageByCategory.get(category) ?? []
+    return model.heritage
+  }, [model, category, selectedHeritage])
 
-  const heritage: LayerNode[] = visibleHeritage.map((node, index) => ({
-    id: node.id,
-    label: node.label,
-    sub: node.city,
-    meta: node.slug,
-    y: TOP + index * ROW,
-  }))
-
-  const inheritors: LayerNode[] = visibleInheritors.map((node, index) => ({
-    id: node.id,
-    label: node.label,
-    sub: node.project,
-    y: TOP + index * ROW,
-  }))
+  const visibleInheritors = useMemo(() => {
+    if (!model) return []
+    if (heritageSlug) return model.inheritors.filter((node) => node.heritageSlug === heritageSlug)
+    if (category) {
+      const slugs = new Set((model.heritageByCategory.get(category) ?? []).map((node) => node.slug))
+      return model.inheritors.filter((node) => slugs.has(node.heritageSlug))
+    }
+    return model.inheritors
+  }, [model, category, heritageSlug])
 
   if (error) return <div className="gene-error">{error}</div>
   if (!data || !model) return <div className="gene-loading">{t.loading}…</div>
 
-  const categoryY = new Map(categories.map((node) => [node.id, node.y]))
-  const heritageY = new Map(heritage.map((node) => [node.id, node.y]))
-  const activeCategoryY = categoryY.get(`c:${category}`) ?? null
-  const activeHeritageY = heritageY.get(`h:${heritageSlug}`) ?? null
+  const rows = Math.max(visibleCategories.length, visibleHeritage.length, visibleInheritors.length, 6)
+  const height = TOP * 2 + rows * ROW
+
+  const catY = new Map<string, number>()
+  visibleCategories.forEach((node, index) => catY.set(node.label, TOP + index * ROW))
+  const herY = new Map<string, number>()
+  visibleHeritage.forEach((node, index) => herY.set(node.slug ?? node.id, TOP + index * ROW))
+  const inhY = new Map<string, number>()
+  visibleInheritors.forEach((node, index) => inhY.set(node.id, TOP + index * ROW))
+
+  const isolated = Boolean(category || heritageSlug)
 
   return (
     <section className="gene-graph">
@@ -167,29 +177,25 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
           <p className="gene-lead">{t.lead}</p>
         </div>
         <div className="gene-stats">
-          <span><Layers size={14} />{data.stats.categories} {t.category}</span>
-          <span>{data.stats.heritage} {t.heritage}</span>
-          <span>{data.stats.inheritors} {t.inheritor}</span>
-          <button className="gene-refresh" onClick={() => { setData(null); setError('') }} aria-label={t.refresh}>
+          <span><Layers size={14} />{visibleCategories.length}/{data.stats.categories} {t.category}</span>
+          <span>{visibleHeritage.length}/{data.stats.heritage} {t.heritage}</span>
+          <span>{visibleInheritors.length}/{data.stats.inheritors} {t.inheritor}</span>
+          <button className="gene-refresh" onClick={() => setReloadKey((value) => value + 1)} aria-label={t.refresh}>
             <RefreshCw size={14} />
           </button>
         </div>
       </header>
 
-      <div className="gene-crumbs">
-        <button className={!category ? 'active' : ''} onClick={() => { setCategory(''); setHeritageSlug('') }}>{t.reset}</button>
-        {category && (
-          <>
-            <ChevronRight size={13} />
-            <button className={!heritageSlug ? 'active' : ''} onClick={() => setHeritageSlug('')}>{category}</button>
-          </>
-        )}
-        {selectedHeritage && (
-          <>
-            <ChevronRight size={13} />
-            <span className="gene-crumb-current">{selectedHeritage.label}</span>
-          </>
-        )}
+      <div className="gene-toolbar-row">
+        <button
+          className={`gene-showall ${isolated ? 'active' : ''}`}
+          onClick={() => { setCategory(''); setHeritageSlug('') }}
+        >
+          <Maximize2 size={13} />{t.showAll}
+        </button>
+        {category && <span className="gene-current">{category}</span>}
+        {selectedHeritage && <span className="gene-current">› {selectedHeritage.label}</span>}
+        {!isolated && <span className="gene-hint-inline">{t.total} · {data.stats.nodes}</span>}
       </div>
 
       <div className="gene-body">
@@ -199,79 +205,78 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
           <div className="gene-col-head" style={{ left: `${(COL.inheritor / WIDTH) * 100}%` }}>{t.inheritor}</div>
 
           <svg viewBox={`0 0 ${WIDTH} ${height}`} className="gene-layered-svg" role="img" aria-label={t.title}>
-            {/* 门类 → 项目 */}
-            {category && activeCategoryY !== null && heritage.map((node) => (
-              <path
-                key={`link-${node.id}`}
-                className="gene-link"
-                d={`M ${COL.category + 120} ${activeCategoryY} C ${COL.category + 240} ${activeCategoryY}, ${COL.heritage - 120} ${node.y}, ${COL.heritage - 8} ${node.y}`}
-              />
-            ))}
-            {/* 项目 → 传承人 */}
-            {heritageSlug && activeHeritageY !== null && inheritors.map((node) => (
-              <path
-                key={`link2-${node.id}`}
-                className="gene-link inherits"
-                d={`M ${COL.heritage + 150} ${activeHeritageY} C ${COL.heritage + 250} ${activeHeritageY}, ${COL.inheritor - 110} ${node.y}, ${COL.inheritor - 8} ${node.y}`}
-              />
-            ))}
+            {/* 门类 → 项目：终点落在项目节点左缘 */}
+            {visibleHeritage.map((node) => {
+              const from = catY.get(node.category ?? '')
+              const to = herY.get(node.slug ?? node.id)
+              if (from === undefined || to === undefined) return null
+              return (
+                <path
+                  key={`c-${node.id}`}
+                  className="gene-link"
+                  d={`M ${COL.category + 10} ${from} C ${COL.category + 110} ${from}, ${COL.heritage - 110} ${to}, ${COL.heritage - 9} ${to}`}
+                />
+              )
+            })}
 
-            {/* 门类列 */}
-            {categories.map((node) => (
+            {/* 项目 → 传承人：起点从项目节点右缘出发，与上一段在节点处相接 */}
+            {visibleInheritors.map((node) => {
+              const from = herY.get(node.heritageSlug)
+              const to = inhY.get(node.id)
+              if (from === undefined || to === undefined) return null
+              return (
+                <path
+                  key={`i-${node.id}`}
+                  className="gene-link inherits"
+                  d={`M ${COL.heritage + 9} ${from} C ${COL.heritage + 110} ${from}, ${COL.inheritor - 110} ${to}, ${COL.inheritor - 8} ${to}`}
+                />
+              )
+            })}
+
+            {visibleCategories.map((node) => (
               <g
                 key={node.id}
-                className={`gene-lnode category ${`c:${category}` === node.id ? 'active' : ''}`}
-                transform={`translate(${COL.category}, ${node.y})`}
+                className={`gene-lnode category ${category === node.label ? 'active' : ''}`}
+                transform={`translate(${COL.category}, ${catY.get(node.label)})`}
                 onClick={() => { setCategory(node.label); setHeritageSlug('') }}
               >
-                <rect className="gene-hit" x={-14} y={-16} width={286} height={32} />
-                <circle r={9} />
-                <text x={16} y={4} className="gene-lnode-label">{node.label}</text>
-                <text x={16} y={18} className="gene-lnode-sub">{node.sub}</text>
+                <rect className="gene-hit" x={-14} y={-10} width={276} height={20} />
+                <circle r={6} />
+                <text x={13} y={4} className="gene-lnode-label">{node.label}</text>
               </g>
             ))}
 
-            {/* 项目列 */}
-            {heritage.map((node) => (
+            {visibleHeritage.map((node) => (
               <g
                 key={node.id}
-                className={`gene-lnode heritage ${node.meta === heritageSlug ? 'active' : ''}`}
-                transform={`translate(${COL.heritage}, ${node.y})`}
-                onClick={() => setHeritageSlug(node.meta ?? '')}
+                className={`gene-lnode heritage ${heritageSlug === node.slug ? 'active' : ''}`}
+                transform={`translate(${COL.heritage}, ${herY.get(node.slug ?? node.id)})`}
+                onClick={() => { setHeritageSlug(node.slug ?? ''); if (!category) setCategory(node.category ?? '') }}
               >
-                <rect className="gene-hit" x={-12} y={-16} width={352} height={32} />
-                <circle r={7} />
-                <text x={14} y={4} className="gene-lnode-label">{node.label}</text>
-                {node.sub && <text x={14} y={17} className="gene-lnode-sub">{node.sub}</text>}
+                <rect className="gene-hit" x={-12} y={-10} width={350} height={20} />
+                <circle r={5} />
+                <text x={12} y={4} className="gene-lnode-label">{node.label}</text>
+                {node.city && <text x={236} y={4} className="gene-lnode-sub">{node.city}</text>}
               </g>
             ))}
 
-            {/* 传承人列 */}
-            {inheritors.map((node) => (
-              <g key={node.id} className="gene-lnode inheritor" transform={`translate(${COL.inheritor}, ${node.y})`}>
-                <rect className="gene-hit" x={-12} y={-16} width={160} height={32} />
-                <circle r={6} />
-                <text x={14} y={4} className="gene-lnode-label">{node.label}</text>
-                {node.sub && <text x={14} y={17} className="gene-lnode-sub">{node.sub}</text>}
+            {visibleInheritors.map((node) => (
+              <g key={node.id} className="gene-lnode inheritor" transform={`translate(${COL.inheritor}, ${inhY.get(node.id)})`}>
+                <rect className="gene-hit" x={-12} y={-10} width={150} height={20} />
+                <circle r={4} />
+                <text x={11} y={4} className="gene-lnode-label">{node.label}</text>
               </g>
             ))}
 
-            {/* 空状态提示 */}
-            {!category && (
-              <text x={COL.heritage} y={TOP + 40} className="gene-empty-hint">{t.pickCategory}</text>
-            )}
-            {category && !heritageSlug && (
-              <text x={COL.inheritor} y={TOP + 40} className="gene-empty-hint">{t.pickHeritage}</text>
-            )}
-            {category && heritageSlug && inheritors.length === 0 && (
-              <text x={COL.inheritor} y={TOP + 40} className="gene-empty-hint">{t.noInheritor}</text>
+            {visibleHeritage.length > 0 && visibleInheritors.length === 0 && (
+              <text x={COL.inheritor} y={TOP + 20} className="gene-empty-hint">{t.empty}</text>
             )}
           </svg>
         </div>
 
         <aside className="gene-side">
           <h3>{t.detail}</h3>
-          {!selectedHeritage && <p className="gene-hint">{category ? t.pickHeritage : t.pickCategory}</p>}
+          {!selectedHeritage && <p className="gene-hint">{isolated ? t.total : `${data.stats.heritage} ${t.heritage}`}</p>}
           {selectedHeritage && (
             <>
               <div className="gene-card heritage">
@@ -279,13 +284,13 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
                 <strong>{selectedHeritage.label}</strong>
                 {selectedHeritage.category && <small>{selectedHeritage.category}</small>}
                 {selectedHeritage.city && <small>{selectedHeritage.city}</small>}
-                <small>{inheritors.length} {t.countInheritors}</small>
+                <small>{visibleInheritors.length} {t.countInheritors}</small>
               </div>
               {selectedHeritage.slug && onOpenHeritage && (
                 <button className="gene-open" onClick={() => onOpenHeritage(selectedHeritage.slug as string)}>{t.open}</button>
               )}
               <ul className="gene-neighbors">
-                {inheritors.map((node) => (
+                {visibleInheritors.map((node) => (
                   <li key={node.id}><span>{node.label}</span></li>
                 ))}
               </ul>

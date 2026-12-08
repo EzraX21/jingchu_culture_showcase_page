@@ -3207,3 +3207,81 @@ main#top > .curator {
     overflow-x: auto;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   36. 基因图谱：默认全展开 + 点击隔离 + Esc 还原
+   ------------------------------------------------------------------------- */
+.gene-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.gene-showall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  font-weight: 500;
+}
+
+.gene-showall:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-state-hover), transparent);
+}
+
+.gene-showall.active {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+  border-color: transparent;
+}
+
+.gene-current {
+  padding: 4px 10px;
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: var(--md-sys-typescale-label-medium-size);
+}
+
+.gene-hint-inline {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 10px;
+}
+
+/* 紧凑行：默认要显示 145 个项目 */
+.gene-lnode-label {
+  font-size: 10px;
+}
+
+.gene-lnode-sub {
+  font-size: 9px;
+  text-anchor: start;
+}
+
+.gene-lnode circle {
+  transition: fill 120ms ease-out, stroke 120ms ease-out;
+}
+
+.gene-lnode:hover circle,
+.gene-lnode.active circle {
+  fill: var(--md-sys-color-primary);
+  stroke: var(--md-sys-color-primary);
+}
+
+.gene-lnode.active .gene-lnode-label {
+  fill: var(--md-sys-color-primary);
+  font-weight: 600;
+}
+
+.gene-layered {
+  max-height: none;
+}
