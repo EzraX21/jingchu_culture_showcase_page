@@ -439,20 +439,30 @@ export default function App() {
         )}
 
         {(pane === 'heritage' || pane === 'inheritors' || pane === 'map' || pane === 'graph') && (
-          <Catalogue
-            language={language}
-            isFavorite={favorites.has}
-            onToggleFavorite={toggleFavorite}
-            onToast={setToast}
-            focusCity={mapCity}
-            initialView={pane}
-            onOpenMap={(city) => { void city; changeTab('map') }}
-          />
+          <div className={`pane-scroll ${pane === 'map' ? 'pane-fill' : ''}`}>
+            <Catalogue
+              language={language}
+              isFavorite={favorites.has}
+              onToggleFavorite={toggleFavorite}
+              onToast={setToast}
+              focusCity={mapCity}
+              initialView={pane}
+              onOpenMap={(city) => { void city; changeTab('map') }}
+            />
+          </div>
         )}
 
-        {pane === 'acoustics' && <AcousticLab language={language} onToast={setToast} />}
+        {pane === 'acoustics' && (
+          <div className="pane-scroll">
+            <AcousticLab language={language} onToast={setToast} />
+          </div>
+        )}
 
-        {pane === 'halls' && <ExhibitionHalls language={language} onToast={setToast} />}
+        {pane === 'halls' && (
+          <div className="pane-scroll">
+            <ExhibitionHalls language={language} onToast={setToast} />
+          </div>
+        )}
 
         {pane === 'chat' && <AskPage language={language} onToast={setToast} />}
 

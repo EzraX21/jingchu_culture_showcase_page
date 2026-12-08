@@ -2988,3 +2988,56 @@ main#top > .curator {
     right: -40px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   34. 列表型面板：内部滚动（名录/传承人/图谱/展厅等）
+   ------------------------------------------------------------------------- */
+.pane-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+
+/* 地图这类需要占满高度、自身不滚动的面板 */
+.pane-scroll.pane-fill {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.pane-scroll.pane-fill > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 滚动条更明显，提示可滚动 */
+.pane-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--md-sys-color-primary);
+  background-clip: content-box;
+}
+
+/* 名录/传承人卡片网格在滚动容器内的底部留白 */
+.pane-scroll .heritage-section,
+.pane-scroll .inheritors-section {
+  padding-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+  .pane-scroll {
+    overflow-y: visible;
+    padding-right: 0;
+  }
+}
