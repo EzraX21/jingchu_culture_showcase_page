@@ -22,6 +22,7 @@ const UI = {
     pickCategory: '点左侧门类展开',
     pickHeritage: '点中间项目查看传承人',
     noInheritor: '该项目暂无登记传承人',
+    noProjectWithInheritor: '该门类下暂无登记传承人的项目',
     reset: '全部门类',
     detail: '当前选中',
     open: '查看名录详情',
@@ -43,6 +44,7 @@ const UI = {
     pickCategory: 'Pick a category on the left',
     pickHeritage: 'Pick a project to see inheritors',
     noInheritor: 'No registered inheritor for this project',
+    noProjectWithInheritor: 'No project with a registered inheritor in this category',
     reset: 'All categories',
     detail: 'Selected',
     open: 'Open record',
@@ -107,12 +109,25 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
       inheritorsByHeritage.set(target.slug ?? target.id, list)
     }
 
-    return { categories, heritageByCategory, inheritorsByHeritage }
+    const withInheritors = new Set<string>()
+    for (const [slug, list] of inheritorsByHeritage) {
+      if (list.length > 0) withInheritors.add(slug)
+    }
+    const categoryCounts = new Map<string, number>()
+    for (const node of heritage) {
+      if (!withInheritors.has(node.slug ?? node.id)) continue
+      const key = node.category ?? ''
+      categoryCounts.set(key, (categoryCounts.get(key) ?? 0) + 1)
+    }
+
+    return { categories, heritageByCategory, inheritorsByHeritage, categoryCounts }
   }, [data])
 
   const visibleHeritage = useMemo(() => {
     if (!model || !category) return []
-    return model.heritageByCategory.get(category) ?? []
+    const list = model.heritageByCategory.get(category) ?? []
+    // 只显示有登记传承人的项目，避免点进去是空列表
+    return list.filter((node) => (model.inheritorsByHeritage.get(node.slug ?? node.id) ?? []).length > 0)
   }, [model, category])
 
   const visibleInheritors = useMemo(() => {
@@ -131,7 +146,7 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
   const categories: LayerNode[] = (model?.categories ?? []).map((node, index) => ({
     id: node.id,
     label: node.label,
-    sub: `${node.count ?? 0} ${t.countProjects}`,
+    sub: `${model?.categoryCounts.get(node.label) ?? 0} ${t.countProjects}`,
     y: TOP + index * ROW,
   }))
 
@@ -259,6 +274,9 @@ export default function GeneGraph({ language, onToast, onOpenHeritage }: Props) 
             {/* 空状态提示 */}
             {!category && (
               <text x={COL.heritage} y={TOP + 40} className="gene-empty-hint">{t.pickCategory}</text>
+            )}
+            {category && visibleHeritage.length === 0 && (
+              <text x={COL.heritage} y={TOP + 40} className="gene-empty-hint">{t.noProjectWithInheritor}</text>
             )}
             {category && !heritageSlug && (
               <text x={COL.inheritor} y={TOP + 40} className="gene-empty-hint">{t.pickHeritage}</text>
