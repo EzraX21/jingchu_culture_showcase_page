@@ -193,6 +193,7 @@ pip install -r backend/requirements-dev.txt
 - **已实现**：8 个展厅 / 24 个展品点位、分包与签名下载、ETag 清单、OTA 更新与审计、桥协议（REST + WebSocket）、统一坐标、精灵导览、145 条官方资料入库。
 - **未完成**：真实 CDN 对接、UE5 工程本体、真实 `.pak` 资源包、ASR 配置、移动端原生壳、多用户鉴权。
 - 完整清单与验收标准见 [`docs/UNFINISHED.md`](docs/UNFINISHED.md)。
+- 各阶段交付、功能完成度与质量数据见 [`docs/DEVELOPMENT-PROGRESS.md`](docs/DEVELOPMENT-PROGRESS.md)。
 
 ### 导入官方资料
 
