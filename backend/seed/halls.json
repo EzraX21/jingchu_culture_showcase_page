@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-06.2",
+  "version": "2026-12-10.1",
   "note": "展厅资源清单：每个展厅是一个独立的 UE 子关卡（Level Streaming），按画质档位分包，用户点击时按需下载。exhibit 点位同时映射虚拟坐标与真实场馆坐标，供虚拟精灵与实体精灵共用。",
   "sources": [
     {
@@ -1564,8 +1564,8 @@
             {
               "at": "exhibit-duanwu",
               "text": {
-                "zh": "精灵带你来到屈原故里端午习俗前：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。…",
-                "en": "The spirit leads you to Qu Yuan Dragon Boat Customs: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs …"
+                "zh": "精灵带你来到屈原故里端午习俗前。这里过三个端午：五月初五小端午挂菖蒲艾叶、饮雄黄酒驱邪祈福；五月十五大端午龙舟竞渡到高潮，游江招魂、赛龙舟最热闹；五月二十五末端午庆贺夏收，出嫁姑娘回娘家、亲友闹晚通宵。",
+                "en": "The spirit leads you to Qu Yuan’s hometown Dragon Boat customs, where three Dragon Boat festivals are kept: the small one on the fifth day of the fifth month, the grand one on the fifteenth, and the late one on the twenty-fifth."
               }
             },
             {
@@ -1599,8 +1599,8 @@
             {
               "at": "exhibit-duanwu",
               "text": {
-                "zh": "节庆民俗厅自动讲解开始：屈原故里端午习俗、武当山庙会与董永传说，把时间、信仰与地方记忆连在一起。",
-                "en": "Auto tour of Festivals & Customs: Qu Yuan's hometown Dragon Boat customs, Wudang temple fairs and the Dong Yong legend."
+                "zh": "节庆民俗厅自动讲解：屈原故里的龙舟有七大古礼——进山伐木、闭门造舟、披红点睛、龙舟下水、游江招魂、龙舟竞渡、抢红夺标。这里的龙舟是「神舟」，划手要喝鸡血酒、船头系红布，先祭祀再竞渡，与普通竞技龙舟不同。",
+                "en": "Auto tour: the hometown Dragon Boat boats follow seven ancient rites. The boat is treated as a sacred vessel, so rowers drink rooster-blood wine and a red cloth is tied to the prow."
               }
             }
           ]
@@ -1618,8 +1618,8 @@
             {
               "at": "exhibit-duanwu",
               "text": {
-                "zh": "研读模式：可调取该项目的官方名录条目与学术资料。",
-                "en": "Study mode: open the official catalogue entry and archives."
+                "zh": "研读模式：屈原故里端午习俗于 2009 年列入人类非物质文化遗产，是中国首个入选的节日。游江招魂时，龙舟划到江心抛撒粽子、高唱《招魂曲》，呼唤「三闾大夫魂兮归来」。",
+                "en": "Study mode: the custom was inscribed in 2009 as China’s first festival on the UNESCO list. During the soul-summoning rite, boats cast zongzi into the river and sing the “Soul-Return Song”."
               }
             }
           ]

@@ -27,7 +27,7 @@ from urllib.parse import urlparse
 from . import config, db
 
 SEED_DIR = Path(__file__).resolve().parent / "seed"
-SEED_VERSION = "2026-12-06.2"
+SEED_VERSION = "2026-12-10.1"
 
 TOUR_MODES = ("free", "spirit", "auto", "scholar")
 QUALITY_ORDER = ("low", "medium", "high")
